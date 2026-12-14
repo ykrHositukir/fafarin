@@ -1,5 +1,5 @@
 /*
- * catalog.js — ストアカタログデータ（初回リリース候補ラインナップ）
+ * catalog.js — ストアカタログデータ（ユーザー選択確定版ラインナップ・15 拡張）
  * 本番では fafarin.extensions.list RPC で置き換わる。
  */
 
@@ -39,5 +39,14 @@ window.STORE_CATALOG = [
     perms: ["fafarin.hud", "fafarin.fetch"] },
   { id: "css-inspect", icon: "⌗", name: "CSS インスペクタ+", dev: "Fafarin Community", cat: "dev", rating: 4.1,
     desc: "ページ要素に HOVER で CSS を表示。UI エディタでのスタイル調査に。",
-    perms: ["fafarin.devtools"] }
+    perms: ["fafarin.devtools"] },
+  { id: "site-search", icon: "⌕", name: "サイト内検索", dev: "Fafarin Labs", cat: "productivity", rating: 4.6,
+    desc: "開いているサイト専用の検索ショートカット。URL バーから即実行。",
+    perms: ["fafarin.domRead", "fafarin.search"] },
+  { id: "reader-mode", icon: "📖", name: "リーダーモード", dev: "Fafarin Labs", cat: "ui", rating: 4.7,
+    desc: "広告を除去し行間・文字サイズを整えた読書表示に切替。",
+    perms: ["fafarin.domFilter", "fafarin.cssInject"] },
+  { id: "pomodoro", icon: "⏱", name: "ポモドーロタイマー", dev: "Fafarin Labs", cat: "productivity", rating: 4.5,
+    desc: "HUD に 25/5 分のポモドーロ作業タイマーを常時表示。",
+    perms: ["fafarin.hud", "fafarin.storage"] }
 ];
