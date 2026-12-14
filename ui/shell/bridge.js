@@ -3,10 +3,8 @@
  *
  * CEF の CefMessageRouterBrowserSide と対になるフロント側ラッパ。
  *   const engines = await fafarin.invoke("search.listEngines");
- *   await fafarin.invoke("tabs.new", { url: "fafarin://start/index.html" });
  *
- * CEF 未接続（ブラウザで直接プレビュー等）のときはスタブが応答し、
- * UI 単体開発が可能。
+ * CEF 未接続時はスタブが応答し、UI 単体開発が可能。
  */
 
 (function () {
@@ -15,15 +13,11 @@
   let nextId = 1;
   const pending = new Map();
 
-  function cefQueryAvailable() {
-    return typeof window.cefQuery === "function";
-  }
-
   function invoke(method, params = {}) {
     const req = { id: nextId++, method, params };
     return new Promise((resolve, reject) => {
-      if (!cefQueryAvailable()) {
-        resolve(stubResponse(method, params));
+      if (typeof window.cefQuery !== "function") {
+        resolve(stubResponse(method));
         return;
       }
       pending.set(req.id, { resolve, reject });
