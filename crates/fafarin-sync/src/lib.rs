@@ -2,7 +2,7 @@
 //!
 //! Google アカウント連携でブックマーク / 履歴 / 設定 / スタートページ構成を同期。
 //!
-//! M6 で実装する内容:
+//! M6 で実装:
 //!   - Google OAuth 2.0（PKCE、ローカルループバックリダイレクト）
 //!   - 同期データは DPAPI で暗号化して %APPDATA%/fafarin/sync.db へ保存
 //!   - 競合解決: last-writer-wins + 衝突ログ
@@ -14,14 +14,13 @@ use serde::{Deserialize, Serialize};
 /// 同期対象のペイロード（versioned）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SyncPayload {
-    /// ペイロードスキーマのバージョン
     pub schema_version: u32,
     pub bookmarks: Vec<BookmarkNode>,
     #[serde(default)]
     pub history: Vec<HistoryEntry>,
     #[serde(default)]
     pub settings: serde_json::Value,
-    /// スタートページのウィジェット配置（設計書 第8章）
+    /// スタートページのウィジェット配置（第8章）
     #[serde(default)]
     pub start_layout: serde_json::Value,
 }
