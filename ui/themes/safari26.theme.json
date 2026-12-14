@@ -1,0 +1,44 @@
+{
+  "$schema": "./theme.schema.json",
+  "name": "safari26",
+  "display": "Safari 26 系 Liquid Glass",
+  "description": "macOS 27 Safari 相当のリクォイドグラス UI。多段ぼかしと鏡面エッジで構成（設計書 第4章・第5章）",
+  "colors": {
+    "accent": "#216b91",
+    "text": { "primary": "#151617", "muted": "#6e7477" },
+    "glass": {
+      "tint": "rgba(255,255,255,0.55)",
+      "tintDark": "rgba(28,30,34,0.55)",
+      "edge": "rgba(255,255,255,0.55)",
+      "edgeSoft": "rgba(255,255,255,0.22)",
+      "blurBase": 22,
+      "blurStrong": 40,
+      "saturate": 1.6
+    },
+    "backgrounds": {
+      "start": "linear-gradient(135deg,#cfe3ef,#e8f1f7 60%,#f6f9fb)",
+      "global": "#f0f1f2",
+      "startBlur": 0,
+      "globalBlur": 0
+    }
+  },
+  "shape": {
+    "radiusWindow": 14,
+    "radiusPanel": 12,
+    "radiusInset": 10,
+    "cornerContinuity": true
+  },
+  "layout": {
+    "tabsPosition": "top",
+    "sidebarDefault": false,
+    "toolbarHeight": 48,
+    "hudDraggable": true,
+    "trafficLights": true
+  },
+  "motion": {
+    "durations": { "micro": 120, "small": 200, "medium": 320, "large": 480 },
+    "spring": { "stiffness": 320, "damping": 26, "mass": 1 },
+    "pageTransitions": "fade-scale",
+    "tabSwitch": "slide-fade"
+  }
+}

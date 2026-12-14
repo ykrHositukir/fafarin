@@ -1,0 +1,50 @@
+{
+  "$schema": "./theme.schema.json",
+  "name": "original",
+  "display": "Fafarin オリジナル",
+  "description": "UI エディタで全面カスタマイズするためのニュートラル基盤。URL バー等の配置変更・独自要素の追加が可能（設計書 第7章）",
+  "colors": {
+    "accent": "#3c677d",
+    "text": { "primary": "#1a1d20", "muted": "#697077" },
+    "glass": {
+      "tint": "rgba(244,246,247,0.72)",
+      "tintDark": "rgba(24,27,30,0.72)",
+      "edge": "rgba(255,255,255,0.45)",
+      "edgeSoft": "rgba(120,140,150,0.28)",
+      "blurBase": 14,
+      "blurStrong": 28,
+      "saturate": 1.2
+    },
+    "backgrounds": {
+      "start": "linear-gradient(160deg,#eef2f5,#dde6ec)",
+      "global": "#e9eef1",
+      "startBlur": 0,
+      "globalBlur": 0
+    }
+  },
+  "shape": {
+    "radiusWindow": 10,
+    "radiusPanel": 8,
+    "radiusInset": 6,
+    "cornerContinuity": false
+  },
+  "layout": {
+    "tabsPosition": "top",
+    "sidebarDefault": false,
+    "toolbarHeight": 44,
+    "hudDraggable": true,
+    "trafficLights": false,
+    "editableElements": [
+      "urlbar-position",
+      "tabbar-position",
+      "custom-widgets",
+      "extra-buttons"
+    ]
+  },
+  "motion": {
+    "durations": { "micro": 100, "small": 180, "medium": 280, "large": 420 },
+    "spring": { "stiffness": 380, "damping": 30, "mass": 1 },
+    "pageTransitions": "fade",
+    "tabSwitch": "fade"
+  }
+}
