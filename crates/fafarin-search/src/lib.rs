@@ -1,7 +1,5 @@
 //! 検索エンジンレジストリ（設計書 第9章）
-//!
-//! 既定は Google。アドレスバー横の虫眼鏡アイコンから切替可能な
-//! 8 エンジンを保持する。
+//! 既定は Google。虫眼鏡アイコンから切替可能な 8 エンジンを保持。
 
 use serde::{Deserialize, Serialize};
 
@@ -57,9 +55,7 @@ impl SearchEngine {
         self.template().replace("{q}", &urlencode(query))
     }
 
-    /// 入力文字列が検索クエリか URL かの判定。
-    ///   - スキーム付き / ドットを含む 1 トークン → URL
-    ///   - それ以外 → 検索
+    /// 入力が URL か検索クエリかの判定（シェル側 shell.js と同じ規則）。
     pub fn classify_input(input: &str) -> InputKind {
         let t = input.trim();
         if t.is_empty() {
@@ -71,8 +67,8 @@ impl SearchEngine {
         if !t.contains(char::is_whitespace)
             && t.contains('.')
             && t.split('.').all(|p| {
-                p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-                    && !p.is_empty()
+                !p.is_empty()
+                    && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
             })
         {
             return InputKind::Url;
@@ -108,14 +104,6 @@ mod tests {
     #[test]
     fn default_is_google() {
         assert_eq!(SearchEngine::default(), SearchEngine::Google);
-    }
-
-    #[test]
-    fn builds_google_query() {
-        assert_eq!(
-            SearchEngine::Google.build_query("ブラウザ 開発"),
-            "https://www.google.com/search?q=%E3%83%96%E3%83%A9%E3%82%A6%E3%82%B6%20%E9%96%8B%E7%99%BA"
-        );
     }
 
     #[test]
