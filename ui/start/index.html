@@ -1,0 +1,89 @@
+<!-- fafarin://start/index.html — スタートページ（設計書 第8章） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>スタートページ</title>
+  <link rel="stylesheet" href="start.css">
+</head>
+<body>
+  <!-- スタート背景（全体背景とは独立に設定可能） -->
+  <div class="start-bg" id="start-bg" aria-hidden="true"></div>
+
+  <header class="start-header">
+    <!-- 4 タブ: Home / メモ / Chrome拡張機能 / Fafarin拡張機能 -->
+    <nav class="start-tabs glass" id="start-tabs">
+      <button class="start-tab active" data-panel="home">Home</button>
+      <button class="start-tab" data-panel="memo">メモ</button>
+      <button class="start-tab" data-panel="chrome-ext">Chrome拡張機能</button>
+      <button class="start-tab" data-panel="fafarin-ext">Fafarin拡張機能</button>
+    </nav>
+
+    <!-- 右上のペンアイコン: 編集モード（ウィジェット追加 / 配置変更） -->
+    <button class="edit-toggle glass" id="edit-toggle"
+            title="編集モード" aria-label="編集モード">✎</button>
+  </header>
+
+  <main class="start-main">
+    <section class="panel active" id="panel-home">
+      <div class="clock glass" id="clock" data-widget="clock">
+        <div class="clock-time" id="clock-time">00:00</div>
+        <div class="clock-date" id="clock-date"></div>
+      </div>
+
+      <div class="weather glass" id="weather" data-widget="weather">
+        <div class="weather-temp">--°</div>
+        <div class="weather-desc">天気情報を取得中…</div>
+      </div>
+
+      <!-- スタートダイヤル（お気に入りサイトの円形グリッド） -->
+      <div class="dial glass" id="dial" data-widget="dial">
+        <div class="dial-title">スタートダイヤル</div>
+        <div class="dial-grid" id="dial-grid">
+          <button class="dial-item" data-url="https://www.google.com">G</button>
+          <button class="dial-item" data-url="https://www.youtube.com">▶</button>
+          <button class="dial-item" data-url="https://github.com">⌂</button>
+          <button class="dial-item dial-add" id="dial-add" title="サイトを追加">＋</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-memo">
+      <!-- 付箋ウィジェット（ドラッグ移動・複数枚可） -->
+      <div class="sticky glass" data-widget="sticky" contenteditable="true"
+           data-note="1">付箋: ここにメモを入力</div>
+      <button class="sticky-add glass" id="sticky-add">＋ 付箋を追加</button>
+    </section>
+
+    <section class="panel" id="panel-chrome-ext">
+      <p class="panel-hint">Chrome ウェブストアの拡張機能（MV3）をインストールできます。</p>
+      <div class="ext-list" id="chrome-ext-list"></div>
+    </section>
+
+    <section class="panel" id="panel-fafarin-ext">
+      <p class="panel-hint">Fafarin 内蔵ストア（.fext パッケージ、fafarin.* API 拡張）。</p>
+      <div class="ext-list" id="fafarin-ext-list">
+        <div class="ext-item glass">
+          <b>広告ブロッカー</b><span>EasyList 互換・既定で有効</span>
+        </div>
+        <div class="ext-item glass">
+          <b>YouTube 自動広告スキップ</b><span>DOM 監視 + 通信遮断の併用</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 編集モードのツールバー（ペンアイコンで表示） -->
+  <div class="edit-bar glass-strong" id="edit-bar" hidden>
+    <button data-add="clock">時計</button>
+    <button data-add="weather">天気</button>
+    <button data-add="dial">ダイヤル</button>
+    <button data-add="sticky">付箋</button>
+    <button data-add="hud">HUD</button>
+    <button class="edit-done" id="edit-done">完了</button>
+  </div>
+
+  <script src="start.js"></script>
+</body>
+</html>
