@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>スタートページ</title>
+  <link rel="stylesheet" href="../shell/glass.css">
   <link rel="stylesheet" href="start.css">
 </head>
 <body>
@@ -37,7 +38,7 @@
         <div class="weather-desc">天気情報を取得中…</div>
       </div>
 
-      <!-- スタートダイヤル（お気に入りサイトの円形グリッド） -->
+      <!-- スタートダイヤル（お気に入りサイトのグリッド） -->
       <div class="dial glass" id="dial" data-widget="dial">
         <div class="dial-title">スタートダイヤル</div>
         <div class="dial-grid" id="dial-grid">
@@ -50,7 +51,7 @@
     </section>
 
     <section class="panel" id="panel-memo">
-      <!-- 付箋ウィジェット（ドラッグ移動・複数枚可） -->
+      <!-- 付箋ウィジェット（複数枚可・編集モードで移動） -->
       <div class="sticky glass" data-widget="sticky" contenteditable="true"
            data-note="1">付箋: ここにメモを入力</div>
       <button class="sticky-add glass" id="sticky-add">＋ 付箋を追加</button>
@@ -62,14 +63,10 @@
     </section>
 
     <section class="panel" id="panel-fafarin-ext">
-      <p class="panel-hint">Fafarin 内蔵ストア（.fext パッケージ、fafarin.* API 拡張）。</p>
-      <div class="ext-list" id="fafarin-ext-list">
-        <div class="ext-item glass">
-          <b>広告ブロッカー</b><span>EasyList 互換・既定で有効</span>
-        </div>
-        <div class="ext-item glass">
-          <b>YouTube 自動広告スキップ</b><span>DOM 監視 + 通信遮断の併用</span>
-        </div>
+      <!-- Fafarin 内蔵ストアを埋め込み表示（fafarin://extensions/store.html） -->
+      <div class="store-frame glass">
+        <iframe id="store-view" data-src="fafarin://extensions/store.html"
+                title="Fafarin ストア"></iframe>
       </div>
     </section>
   </main>
@@ -84,6 +81,10 @@
     <button class="edit-done" id="edit-done">完了</button>
   </div>
 
+  <script src="../shell/motion.js"></script>
+  <script src="../shell/theme.js"></script>
+  <script src="../shell/bridge.js"></script>
   <script src="start.js"></script>
+  <script src="start-edit.js"></script>
 </body>
 </html>
