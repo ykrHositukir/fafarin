@@ -1,45 +1,51 @@
 {
   "$schema": "./theme.schema.json",
   "name": "safari26",
-  "display": "Safari 26 系 Liquid Glass",
-  "description": "macOS 27 Safari 相当のリクォイドグラス UI。多段ぼかしと鏡面エッジで構成（設計書 第4章・第5章）",
+  "display": "Safari 26 風",
+  "description": "macOS Tahoe Liquid Glass 風（参照画像準拠）。浮遊アドレスピル・半透明サイドバー・スタートページのプライバシーレポートを再現（設計書 第6章）",
   "colors": {
-    "accent": "#216b91",
-    "text": { "primary": "#151617", "muted": "#6e7477" },
+    "accent": "#0a84ff",
+    "text": { "primary": "#f2f2f7", "muted": "rgba(255,255,255,0.55)" },
     "glass": {
-      "tint": "rgba(255,255,255,0.55)",
-      "tintDark": "rgba(28,30,34,0.55)",
-      "edge": "rgba(255,255,255,0.55)",
-      "edgeSoft": "rgba(255,255,255,0.22)",
+      "tint": "rgba(38,38,52,0.72)",
+      "tintDark": "rgba(28,28,38,0.30)",
+      "edge": "rgba(255,255,255,0.16)",
+      "edgeSoft": "rgba(255,255,255,0.09)",
       "blurBase": 22,
-      "blurStrong": 40,
+      "blurStrong": 26,
       "saturate": 1.6
     },
     "backgrounds": {
-      "start": "linear-gradient(135deg,#cfe3ef,#e8f1f7 60%,#f6f9fb)",
-      "global": "#f0f1f2",
-      "desktop": "linear-gradient(135deg,#74a8d8 0%,#9c7ad6 48%,#eda98c 100%)",
-      "startBlur": 0,
-      "globalBlur": 0
+      "start": "linear-gradient(158deg,#2b2b40 0%,#1e1e30 44%,#14141f 100%)",
+      "global": "#1e1e24",
+      "desktop": "linear-gradient(160deg,#262637 0%,#1c1c2a 46%,#14141f 100%)",
+      "startBlur": 2,
+      "globalBlur": 0,
+      "tabStackColors": ["#0a84ff", "#bf5af2", "#30d158", "#ff9f0a", "#64d2ff"]
     }
   },
   "shape": {
-    "radiusWindow": 14,
+    "radiusWindow": 10,
     "radiusPanel": 12,
-    "radiusInset": 10,
+    "radiusInset": 9,
     "cornerContinuity": true
   },
   "layout": {
-    "tabsPosition": "top",
-    "sidebarDefault": false,
-    "toolbarHeight": 48,
+    "tabsPosition": "side",
+    "sidebarDefault": true,
+    "toolbarHeight": 52,
     "hudDraggable": true,
-    "trafficLights": true
+    "trafficLights": true,
+    "tabStacking": false,
+    "tabAudioMixer": false,
+    "muteAllTabs": true,
+    "statusBar": false,
+    "panelWebPanels": false
   },
   "motion": {
     "durations": { "micro": 120, "small": 200, "medium": 320, "large": 480 },
     "spring": { "stiffness": 320, "damping": 26, "mass": 1 },
-    "pageTransitions": "fade-scale",
-    "tabSwitch": "slide-fade"
+    "pageTransitions": "fade",
+    "tabSwitch": "crossfade"
   }
 }
