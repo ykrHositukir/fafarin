@@ -1,176 +1,232 @@
-/*
- * layout.css — シェルの構造レイアウト（設計書 第3章・第6章）
- *
- * CSS Grid でテーマごとに領域を組み替える:
- *   Safari 26 : ツールバー → タブバー → コンテンツ
- *   Vivaldi   : タブバー → ツールバー → コンテンツ → ステータスバー
- *   サイドタブ: 左列にタブバー（shell-extras.css で定義、設定で切替）
- */
+/* layout.css — Fafarin shell 共通構造（寸法は Vivaldi / Safari 26 実測準拠）
+   スキン固有の色・質感は skin-vivaldi.css / skin-safari.css に分離 */
 
-.window {
-  display: grid;
-  height: 100%;
-  margin: 8px;
-  border-radius: var(--radius-window);
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Segoe UI", "Meiryo", "Yu Gothic UI", sans-serif;
   overflow: hidden;
-  position: relative;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto 1fr auto;
-  grid-template-areas:
-    "tls toolbar"
-    ".   tabbar"
-    ".   content"
-    ".   statusbar";
+  background: #101013;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
 }
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; }
 
-/* ---------- トラフィックライト ---------- */
+.window { position: fixed; inset: 0; display: flex; flex-direction: column; }
 
-.traffic-lights {
-  grid-area: tls;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 0 4px 0 14px;
+/* ── キャプション（Safari: トラフィックライト / Vivaldi: Windows 形式） ── */
+.caption-safari, .caption-win {
+  position: absolute; top: 0; height: 46px; z-index: 60;
+  display: none; align-items: center;
 }
+.caption-safari { left: 14px; gap: 8px; }
+.caption-win { right: 0; }
+html[data-ui="safari"] .caption-safari { display: flex; }
+html[data-ui="vivaldi"] .caption-win { display: flex; }
 .tl { width: 12px; height: 12px; border-radius: 50%; border: none; padding: 0; }
-.tl.close { background: #ff5f57; }
-.tl.min   { background: #febc2e; }
-.tl.zoom  { background: #28c840; }
-
-/* ---------- ツールバー ---------- */
-
-.toolbar {
-  grid-area: toolbar;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 6px;
+.tl-close { background: #ff5f57; }
+.tl-min   { background: #febc2e; }
+.tl-zoom  { background: #28c840; }
+.cap {
+  width: 44px; height: 30px; border: none; background: transparent;
+  color: var(--cap-fg, #9a9aa2); font-size: 10px; line-height: 1;
 }
-.nav-cluster, .action-cluster { display: flex; gap: 4px; }
-.action-cluster { margin-left: auto; }
+.cap:hover { background: rgba(255,255,255,.09); color: #d8d8dc; }
+.cap-close:hover { background: #e81123; color: #fff; }
 
+/* ── 上部バー ── */
+.chrome {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  padding: 0 10px; position: relative; z-index: 40;
+}
+.nav-cluster { display: flex; gap: 2px; }
 .icon-btn {
-  border: none;
-  background: transparent;
-  width: 34px; height: 34px;
-  border-radius: 50%;
-  font-size: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text);
-  transition: background var(--motion-micro) ease-out,
-              transform var(--motion-micro) ease-out;
+  width: 28px; height: 28px; border: none; background: transparent;
+  border-radius: 6px; color: var(--fg, #e6e6ea); font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
 }
-.icon-btn.small { width: 26px; height: 26px; font-size: 13px; }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.45); }
-.icon-btn:active { transform: scale(0.92); }
+.icon-btn:hover { background: var(--hover, rgba(255,255,255,.08)); }
+.icon-btn:active { transform: scale(.94); }
 
-.urlbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 8px;
-  border-radius: calc(var(--radius-panel) + 4px);
-}
-
+.address { flex: 1; display: flex; align-items: center; gap: 6px; position: relative; min-width: 0; }
 #url-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--text);
-  outline: none;
-  user-select: text;
+  flex: 1; min-width: 0; height: 28px; border: none; outline: none;
+  background: var(--addr-bg, rgba(255,255,255,.07));
+  color: var(--fg, #e6e6ea); border-radius: var(--addr-radius, 6px);
+  padding: 0 34px 0 12px; font-size: 12.5px;
+  text-align: var(--addr-align, left);
 }
-#url-input::placeholder { color: var(--text-muted); }
+#url-input::placeholder { color: var(--fg-dim, #9a9aa2); }
+.addr-clock {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 11.5px; color: var(--fg, #e6e6ea); pointer-events: none;
+  background: var(--clock-bg, #0c0c0f); padding: 2px 10px; border-radius: 10px;
+  display: none;
+}
+html[data-ui="vivaldi"] .addr-clock { display: block; }
+.action-cluster { display: flex; gap: 2px; }
 
-/* ---------- メニュー（エンジン切替 / テーマ切替で共用） ---------- */
+/* ── 本体（ストリップ + サイドバー + コンテンツ） ── */
+.chrome-main { flex: 1; display: flex; min-height: 0; position: relative; }
 
+.strip { flex: none; width: 28px; display: flex; flex-direction: column; align-items: center;
+  padding: 6px 0; gap: 4px; z-index: 20; }
+html[data-ui="safari"] .strip { display: none; }
+.strip button {
+  width: 22px; height: 22px; border: none; background: transparent; border-radius: 5px;
+  color: var(--fg-dim, #9a9aa2); display: inline-flex; align-items: center; justify-content: center;
+}
+.strip button svg { width: 14px; height: 14px; }
+.strip button:hover { background: rgba(255,255,255,.09); color: #e6e6ea; }
+.strip button.on { color: var(--accent, #7b5aff); background: rgba(123,90,255,.16); }
+
+.sidebar { flex: none; width: 176px; display: flex; flex-direction: column; min-height: 0; z-index: 10; }
+html[data-ui="safari"] .sidebar { width: 116px; }
+
+.sb-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sb-view[hidden] { display: none; }
+.sb-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  height: 30px; padding: 0 10px 0 12px; font-size: 11px; font-weight: 600;
+  color: var(--fg, #e6e6ea);
+}
+.sb-head .sb-x { border: none; background: transparent; color: var(--fg-dim, #9a9aa2);
+  font-size: 13px; width: 18px; height: 18px; border-radius: 4px; line-height: 1; }
+.sb-head .sb-x:hover { background: rgba(255,255,255,.1); }
+
+.sb-filter {
+  flex: none; margin: 0 8px 6px; height: 22px; border: none; outline: none;
+  background: var(--inset-bg, rgba(255,255,255,.06)); color: var(--fg, #e6e6ea);
+  border-radius: 5px; font-size: 10.5px; padding: 0 8px;
+}
+.sb-filter::placeholder { color: var(--fg-dim, #77777d); }
+
+.sb-list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 4px; }
+.sb-list::-webkit-scrollbar { width: 8px; }
+.sb-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+
+.tab {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  border: none; background: transparent; color: var(--fg, #d6d6da);
+  padding: 0 6px 0 8px; height: 26px; border-radius: 6px;
+  font-size: 11px; text-align: left; position: relative;
+}
+.tab:hover { background: var(--hover, rgba(255,255,255,.07)); }
+.tab.active { background: var(--tab-active, rgba(123,90,255,.24)); color: #fff; }
+.tab .fav { flex: none; width: 15px; height: 15px; border-radius: 4px; font-size: 8.5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; }
+.tab .tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .tab-close { flex: none; display: none; border: none; background: transparent; color: var(--fg-dim, #9a9aa2);
+  width: 16px; height: 16px; border-radius: 4px; font-size: 12px; line-height: 1; }
+.tab:hover .tab-close { display: block; }
+.tab .tab-close:hover { background: rgba(255,255,255,.14); }
+.sb-newtab {
+  flex: none; margin: 4px 8px 8px; height: 24px; border: none; border-radius: 6px;
+  background: transparent; color: var(--fg-dim, #9a9aa2); font-size: 11px; text-align: left;
+  padding: 0 8px;
+}
+.sb-newtab:hover { background: var(--hover, rgba(255,255,255,.07)); color: #e6e6ea; }
+
+/* ダウンロードパネル（Vivaldi 参照再現） */
+.dl-list { flex: 1; overflow-y: auto; padding: 2px 6px 8px; }
+.dl-item { padding: 6px 6px 7px; border-radius: 6px; position: relative; }
+.dl-item:hover { background: rgba(255,255,255,.05); }
+.dl-name { font-size: 10px; color: var(--fg, #d6d6da); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.dl-bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,.12);
+  margin-top: 5px; overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--accent, #7b5aff); }
+.dl-sub { font-size: 9px; color: var(--fg-dim, #77777d); margin-top: 3px; }
+.dl-detail { margin: 6px 2px 0; padding: 8px; border-radius: 8px;
+  background: var(--inset-bg, rgba(255,255,255,.05)); font-size: 9.5px;
+  color: var(--fg-dim, #9a9aa2); line-height: 1.5; }
+.dl-detail b { color: var(--fg, #d6d6da); font-size: 10.5px; display: block; margin-bottom: 2px; }
+.dl-actions { display: flex; gap: 4px; margin-top: 7px; }
+.dl-actions button { flex: 1; height: 20px; border: none; border-radius: 4px;
+  background: rgba(255,255,255,.1); color: var(--fg, #d6d6da); font-size: 9px; }
+.dl-actions button:hover { background: rgba(255,255,255,.18); }
+
+/* Safari 用 サイドバー セクション見出し */
+.sb-section { display: none; padding: 8px 12px 3px; font-size: 10px; font-weight: 700;
+  color: var(--fg-dim, rgba(255,255,255,.55)); }
+html[data-ui="safari"] .sb-section { display: block; }
+html[data-ui="safari"] .sb-filter { display: none; }
+html[data-ui="safari"] .sb-newtab { margin-bottom: 10px; }
+
+/* ── コンテンツ ── */
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+#view { flex: 1; border: none; width: 100%; background: transparent; }
+
+/* Safari の細いタブ行（コンテンツ上部・ピル1枚） */
+.safari-tabrow {
+  flex: none; display: none; align-items: center; gap: 6px;
+  height: 30px; padding: 0 10px;
+}
+html[data-ui="safari"] .safari-tabrow { display: flex; }
+html[data-ui="safari"] .window.layout-top .safari-tabrow { display: none; }
+.st-add { width: 24px; height: 22px; border: none; background: transparent;
+  color: var(--fg, #f2f2f7); font-size: 13px; border-radius: 5px; }
+.st-add:hover { background: var(--hover, rgba(255,255,255,.12)); }
+.st-pill {
+  display: inline-flex; align-items: center; gap: 6px; width: 208px; height: 22px;
+  border: none; border-radius: 6px; padding: 0 10px; font-size: 11px;
+  background: rgba(255,255,255,.13); color: var(--fg, #f2f2f7);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.st-pill.active { background: rgba(255,255,255,.2); }
+
+/* ── ステータスバー ── */
+.statusbar {
+  flex: none; height: 26px; display: flex; align-items: center; gap: 8px;
+  padding: 0 10px; font-size: 10.5px; z-index: 20;
+}
+html[data-ui="safari"] .statusbar { display: none; }
+.window.layout-top .statusbar { display: flex; }
+.sb-left { display: flex; align-items: center; gap: 5px; color: var(--fg-dim, #9a9aa2); }
+.sb-left svg { width: 12px; height: 12px; }
+#sb-link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--fg-dim, #8a8a90); }
+.sb-right { display: flex; align-items: center; gap: 6px; color: var(--fg-dim, #9a9aa2); }
+.sb-right button { border: none; background: transparent; color: inherit; font-size: 11px;
+  width: 20px; height: 20px; border-radius: 4px; line-height: 1; }
+.sb-right button:hover { background: rgba(255,255,255,.1); }
+#sb-clock { font-size: 10.5px; }
+
+/* ── メニュー / トースト / HUD ── */
 .menu {
-  position: absolute;
-  min-width: 220px;
-  padding: 6px;
-  border-radius: var(--radius-panel);
-  display: flex;
-  flex-direction: column;
-  z-index: 60;
+  position: absolute; min-width: 180px; padding: 5px; border-radius: 10px;
+  z-index: 80; box-shadow: 0 10px 32px rgba(0,0,0,.45);
 }
 .menu button {
-  border: none; background: transparent; text-align: left;
-  padding: 8px 12px; border-radius: var(--radius-inset);
-  color: var(--text); font-size: 13px;
-  display: flex; justify-content: space-between; gap: 12px;
+  display: flex; align-items: center; gap: 8px; width: 100%; border: none;
+  background: transparent; color: var(--fg, #e6e6ea); font-size: 12px;
+  height: 30px; padding: 0 10px; border-radius: 7px; text-align: left;
 }
-.menu button:hover { background: rgba(255, 255, 255, 0.45); }
-.menu button .sel { color: var(--accent); font-weight: 700; }
+.menu button:hover { background: var(--hover, rgba(255,255,255,.09)); }
+.menu button .mi-ico { width: 16px; text-align: center; font-size: 12px; }
+.menu button[aria-checked="true"] { color: var(--accent, #9d84ff); }
 
-/* ---------- タブバー ---------- */
+.toast {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%);
+  padding: 7px 16px; border-radius: 18px; font-size: 12px; z-index: 90;
+  background: rgba(20,20,24,.92); color: #f2f2f5; border: 1px solid rgba(255,255,255,.14);
+  pointer-events: none;
+}
+.toast[hidden] { display: none; }
 
-.tabbar {
-  grid-area: tabbar;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 14px 10px;
+.hud {
+  position: absolute; right: 18px; bottom: 44px; width: 172px; z-index: 70;
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0,0,0,.5);
 }
-.tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 3px;
-  border-radius: calc(var(--radius-panel) + 4px);
+.hud-handle {
+  height: 26px; display: flex; align-items: center; padding: 0 10px;
+  font-size: 12px; color: var(--fg-dim, #9a9aa2); cursor: grab; user-select: none;
 }
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 6px 0 14px;
-  max-width: 200px;
-  border: none;
-  border-radius: calc(var(--radius-inset) + 3px);
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  transition: background var(--motion-micro) ease-out;
-}
-.tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-close {
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  font-size: 13px;
-  line-height: 17px;
-  color: var(--text-muted);
-  visibility: hidden;
-}
-.tab:hover .tab-close, .tab.active .tab-close { visibility: visible; }
-.tab-close:hover { background: rgba(0, 0, 0, 0.12); color: var(--text); }
-.tab-new {
-  border: none; background: transparent;
-  width: 28px; height: 28px; border-radius: 50%;
-  color: var(--text-muted); font-size: 15px;
-}
-.tab-new:hover { background: rgba(255, 255, 255, 0.35); }
-
-/* ---------- コンテンツ ---------- */
-
-.content { grid-area: content; position: relative; min-height: 0; }
-#view {
-  position: absolute;
-  inset: 0;
-  width: 100%; height: 100%;
-  border: none;
-  background: transparent;
-}
-
-/* ステータスバー / HUD / サイドタブ / トースト は shell-extras.css へ分離 */
+.hud-body { padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 3px; }
+.hud-title { font-size: 10px; color: var(--fg-dim, #8a8a90); padding: 2px 2px 4px; }
+.hud-btn { border: none; background: transparent; color: var(--fg, #e6e6ea); font-size: 11.5px;
+  text-align: left; height: 26px; border-radius: 7px; padding: 0 8px; }
+.hud-btn:hover { background: var(--hover, rgba(255,255,255,.09)); }
