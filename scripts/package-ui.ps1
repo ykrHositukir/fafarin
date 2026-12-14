@@ -2,6 +2,9 @@
 # package-ui.ps1 — ui/ を ui_bundle/ へパッケージ（設計書 第2章・第14章）
 #
 # fafarin-shell は fafarin:// リクエストを ui_bundle/ から配信する。
+# 併せて NSIS の出力先（installer/output）を確保する:
+#   makensis は OutFile の親ディレクトリを自動作成しないため、
+#   CI（windows-installer.yml）の実行順でこのステップが NSIS より先に来ることを利用する。
 #
 param(
     [string]$SourceDir = "ui",
@@ -26,6 +29,11 @@ foreach ($sub in @("shell", "start", "extensions", "themes")) {
         Write-Host "  copied: $sub"
     }
 }
+
+# NSIS 用の出力ディレクトリを確保（OutFile output\... は自動作成されないため）
+$InstallerOut = Join-Path $Root "installer\output"
+New-Item -ItemType Directory -Force -Path $InstallerOut | Out-Null
+Write-Host "  ensured: installer/output"
 
 Write-Host @"
 
