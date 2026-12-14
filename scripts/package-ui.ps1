@@ -5,7 +5,7 @@
 # CI（windows-installer.yml）では後続ステップの前提条件として次も行う:
 #   1. NSIS 出力先 installer/output を確保（makensis は親ディレクトリを自動作成しないため）
 #   2. installer/fafarin.nsi を先行コンパイルしてインストーラ EXE を作成
-#      （失敗時は理由を throw / step summary に出して可視化する）
+#      （失敗時は ::error:: 注釈と step summary に出して可視化する）
 #   3. EXE が完成していれば publish-release.ps1 で Release v0.1.0 へ公開
 #
 param(
@@ -17,6 +17,10 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Src = Join-Path $Root $SourceDir
 $Dst = Join-Path $Root $OutDir
+
+function San([string]$s) {
+    return ($s -replace '%', '%25' -replace '\r\n', ' | ' -replace '\r', ' | ' -replace '\n', ' | ')
+}
 
 Write-Host "== Fafarin: UI パッケージ $Src -> $Dst =="
 
@@ -44,19 +48,31 @@ $ExePath = Join-Path $InstallerOut "Fafarin-Setup-0.1.0.exe"
 
 if ($env:GITHUB_ACTIONS -eq "true" -and (Test-Path $NsiFile)) {
     if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-        Write-Host "makensis 未導入のため choco install nsis を実行"
+        Write-Host "::notice::makensis not found -> choco install nsis"
         choco install nsis -y --no-progress
+        Write-Host ("::notice::choco exit={0}" -f $LASTEXITCODE)
+        if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            Write-Host ("::error::makensis still missing after choco (exit={0})" -f $LASTEXITCODE)
+        }
+    } else {
+        Write-Host "::notice::makensis already installed"
     }
 
     $bundleCount = @(Get-ChildItem -Recurse -File $Dst).Count
     $exeBuilt = Test-Path (Join-Path $Root "target\release\fafarin-app.exe")
-    Write-Host ("ui_bundle files={0} target_exe={1}" -f $bundleCount, $exeBuilt)
+    Write-Host ("::notice::ui_bundle files={0} target_exe={1}" -f $bundleCount, $exeBuilt)
 
     Push-Location $NsisDir
     try {
-        $mkOut = (& makensis fafarin.nsi 2>&1 | Out-String)
+        $mkOut = ""
+        try {
+            $mkOut = (& makensis fafarin.nsi 2>&1 | Out-String)
+        } catch {
+            Write-Host ("::error::makensis invoke failed: {0}" -f (San $_.Exception.Message))
+            throw
+        }
         $mkCode = $LASTEXITCODE
-        Write-Host "== makensis exit=$mkCode =="
+        Write-Host ("::notice::makensis exit={0} chars={1}" -f $mkCode, $mkOut.Length)
         Write-Host $mkOut
         if ($env:GITHUB_STEP_SUMMARY) {
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### makensis (package-ui.ps1 先行ビルド)"
@@ -67,13 +83,21 @@ if ($env:GITHUB_ACTIONS -eq "true" -and (Test-Path $NsiFile)) {
         }
         if ($mkCode -ne 0) {
             $tail = $mkOut
-            if ($tail.Length -gt 700) { $tail = $tail.Substring($tail.Length - 700) }
-            throw ("makensis が失敗 (exit={0} files={1} exe={2}) :: {3}" -f $mkCode, $bundleCount, $exeBuilt, ($tail -replace '\r?\n', ' | '))
+            if ($tail.Length -gt 900) { $tail = $tail.Substring($tail.Length - 900) }
+            $tail = (San $tail)
+            $chunks = [Math]::Ceiling($tail.Length / 280)
+            for ($i = 0; $i -lt $chunks; $i++) {
+                $len = [Math]::Min(280, $tail.Length - $i * 280)
+                $part = $tail.Substring($i * 280, $len)
+                Write-Host ("::error::mk[{0}/{1}] {2}" -f ($i + 1), $chunks, $part)
+            }
+            throw ("makensis failed exit={0}" -f $mkCode)
         }
         if (-not (Test-Path $ExePath)) {
+            Write-Host "::error::makensis exit=0 but output exe missing"
             throw ("makensis 成功扱いだが出力 EXE が存在しません: {0}" -f $ExePath)
         }
-        Write-Host ("  installer: {0} ({1} bytes)" -f $ExePath, (Get-Item $ExePath).Length)
+        Write-Host ("::notice::installer built: {0} bytes" -f (Get-Item $ExePath).Length)
     } finally {
         Pop-Location
     }
