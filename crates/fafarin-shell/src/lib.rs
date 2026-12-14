@@ -4,6 +4,7 @@
 //! |---|---|
 //! | fafarin://shell/index.html | ブラウザ UI シェル（Liquid Glass） |
 //! | fafarin://start/index.html | スタートページ（4 タブ + ウィジェット） |
+//! | fafarin://extensions/store.html | Fafarin 拡張機能ストア |
 //! | fafarin://themes/{name}.theme.json | テーマ定義 |
 //!
 //! ui_bundle/ ディレクトリをルートとして解決する。M2 で CefResourceHandler に接続。
@@ -16,6 +17,7 @@ pub enum SchemeRoute {
     Shell,
     Start,
     Themes,
+    Extensions,
 }
 
 /// URL を (ルート, バンドル内相対パス) に解決する。
@@ -24,6 +26,7 @@ pub fn resolve(url: &str) -> Option<(SchemeRoute, PathBuf)> {
     let (root, tail) = match rest.split_once('/') {
         Some(("shell", t)) => (SchemeRoute::Shell, t),
         Some(("start", t)) => (SchemeRoute::Start, t),
+        Some(("extensions", t)) => (SchemeRoute::Extensions, t),
         Some(("themes", t)) => (SchemeRoute::Themes, t),
         _ => return None,
     };
@@ -44,6 +47,7 @@ pub fn asset_path(bundle_dir: &Path, route: &SchemeRoute, rel: &Path) -> PathBuf
     let root = match route {
         SchemeRoute::Shell => "shell",
         SchemeRoute::Start => "start",
+        SchemeRoute::Extensions => "extensions",
         SchemeRoute::Themes => "themes",
     };
     bundle_dir.join(root).join(rel)
@@ -73,6 +77,13 @@ mod tests {
         let (route, rel) = resolve("fafarin://shell/index.html").unwrap();
         assert_eq!(route, SchemeRoute::Shell);
         assert_eq!(rel, PathBuf::from("index.html"));
+    }
+
+    #[test]
+    fn resolves_extensions_store() {
+        let (route, rel) = resolve("fafarin://extensions/store.html").unwrap();
+        assert_eq!(route, SchemeRoute::Extensions);
+        assert_eq!(rel, PathBuf::from("store.html"));
     }
 
     #[test]
