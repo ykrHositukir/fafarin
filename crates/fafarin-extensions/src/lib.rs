@@ -1,10 +1,10 @@
 //! 拡張機能ホスト（設計書 第10章・第11章）
 //!
-//! - **MV3 互換**: Chrome 拡張（Manifest V3）の manifest 解析、service worker、
-//!   content script、主要 chrome.* API の架橋。
+//! - **MV3 互換**: Chrome 拡張の manifest 解析、service worker、content script、
+//!   主要 chrome.* API の架橋。
 //! - **fafarin.\* API**: 独自名前空間（テーマ・ウィジェット・タブ制御・ブロッカー等）。
 //! - **.fext パッケージ**: ZIP + manifest.json + Ed25519 署名ブロック。
-//! - **内蔵ストア**: fafarin://start の「Fafarin拡張機能」タブからインストール。
+//! - **内蔵ストア**: スタートページ「Fafarin拡張機能」タブからインストール。
 //!
 //! M4 で実ローダ実装。本ファイルはデータモデルとパースの骨格。
 
@@ -23,10 +23,8 @@ pub struct ManifestV3 {
     pub permissions: BTreeSet<String>,
     #[serde(default)]
     pub host_permissions: BTreeSet<String>,
-    /// content scripts の登録（matches / js / css）
     #[serde(default)]
     pub content_scripts: Vec<ContentScript>,
-    /// service worker（background.type = "module"）
     #[serde(default)]
     pub background: Option<Background>,
     /// fafarin 拡張のみ: 独自 API の権限要求（例: "fafarin.theme"）
