@@ -1,82 +1,69 @@
 /*
- * layout.css — シェルの構造レイアウト（タブバー / ツールバー / HUD / コンテンツ）
- * 素材（Liquid Glass）は glass.css、モーション変数は motion.js が注入する。
+ * layout.css — シェルの構造レイアウト（設計書 第3章・第6章）
+ *
+ * CSS Grid でテーマごとに領域を組み替える:
+ *   Safari 26 : ツールバー → タブバー → コンテンツ
+ *   Vivaldi   : タブバー → ツールバー → コンテンツ → ステータスバー
+ *   サイドタブ: 左列にタブバー（shell-extras.css で定義、設定で切替）
  */
 
 .window {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   height: 100%;
   margin: 8px;
   border-radius: var(--radius-window);
   overflow: hidden;
+  position: relative;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "tls toolbar"
+    ".   tabbar"
+    ".   content"
+    ".   statusbar";
 }
 
-/* サイドタブ配置（設定で切替） */
-body[data-layout="side"] .window { flex-direction: row; }
-body[data-layout="side"] .tabbar {
-  flex-direction: column;
-  width: 220px;
-  padding: 12px 8px;
-}
-body[data-layout="side"] .tabs { flex-direction: column; align-items: stretch; }
+/* ---------- トラフィックライト ---------- */
 
-.tabbar {
+.traffic-lights {
+  grid-area: tls;
   display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 8px 12px 4px;
+  align-items: center;
+  padding: 0 4px 0 14px;
 }
-
-.traffic-lights { display: flex; gap: 8px; }
-.tl { width: 12px; height: 12px; border-radius: 50%; border: none; }
+.tl { width: 12px; height: 12px; border-radius: 50%; border: none; padding: 0; }
 .tl.close { background: #ff5f57; }
 .tl.min   { background: #febc2e; }
 .tl.zoom  { background: #28c840; }
 
-.tabs { display: flex; align-items: center; gap: 6px; flex: 1; }
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: var(--radius-panel);
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  transition: background var(--motion-micro) ease-out;
-}
-.tab.active { background: rgba(255, 255, 255, 0.45); }
-.tab:hover:not(.active) { background: rgba(255, 255, 255, 0.22); }
-.tab-new {
-  border: none; background: transparent;
-  width: 30px; height: 30px; border-radius: 50%;
-  color: var(--text-muted);
-}
-.tab-new:hover { background: rgba(255, 255, 255, 0.3); }
+/* ---------- ツールバー ---------- */
 
 .toolbar {
-  position: relative;
+  grid-area: toolbar;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 8px;
+  padding: 8px 14px 6px;
 }
+.nav-cluster, .action-cluster { display: flex; gap: 4px; }
+.action-cluster { margin-left: auto; }
 
 .icon-btn {
   border: none;
   background: transparent;
   width: 34px; height: 34px;
   border-radius: 50%;
-  font-size: 15px;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text);
   transition: background var(--motion-micro) ease-out,
               transform var(--motion-micro) ease-out;
 }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.35); }
+.icon-btn.small { width: 26px; height: 26px; font-size: 13px; }
+.icon-btn:hover { background: rgba(255, 255, 255, 0.45); }
 .icon-btn:active { transform: scale(0.92); }
 
 .urlbar {
@@ -84,13 +71,17 @@ body[data-layout="side"] .tabs { flex-direction: column; align-items: stretch; }
   align-items: center;
   gap: 6px;
   flex: 1;
+  min-width: 0;
   height: 36px;
+  max-width: 640px;
+  margin: 0 auto;
   padding: 0 8px;
   border-radius: calc(var(--radius-panel) + 4px);
 }
 
 #url-input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   font-size: 14px;
@@ -100,38 +91,80 @@ body[data-layout="side"] .tabs { flex-direction: column; align-items: stretch; }
 }
 #url-input::placeholder { color: var(--text-muted); }
 
-.engine-menu {
+/* ---------- メニュー（エンジン切替 / テーマ切替で共用） ---------- */
+
+.menu {
   position: absolute;
-  top: 46px;
-  left: 210px;
-  min-width: 200px;
+  min-width: 220px;
   padding: 6px;
   border-radius: var(--radius-panel);
   display: flex;
   flex-direction: column;
-  z-index: 50;
+  z-index: 60;
 }
-.engine-menu button {
+.menu button {
   border: none; background: transparent; text-align: left;
   padding: 8px 12px; border-radius: var(--radius-inset);
   color: var(--text); font-size: 13px;
+  display: flex; justify-content: space-between; gap: 12px;
 }
-.engine-menu button:hover { background: rgba(255, 255, 255, 0.4); }
-.engine-menu button.selected { color: var(--accent); font-weight: 600; }
+.menu button:hover { background: rgba(255, 255, 255, 0.45); }
+.menu button .sel { color: var(--accent); font-weight: 700; }
 
-.hud {
-  position: absolute;
-  top: 110px;
-  right: 24px;
-  min-width: 220px;
-  border-radius: var(--radius-panel);
-  padding: 8px;
-  z-index: 40;
+/* ---------- タブバー ---------- */
+
+.tabbar {
+  grid-area: tabbar;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 14px 10px;
 }
-.hud-handle { cursor: grab; color: var(--text-muted); text-align: right; font-size: 11px; }
-.hud-body { padding: 6px; font-size: 13px; }
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px;
+  border-radius: calc(var(--radius-panel) + 4px);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px 0 14px;
+  max-width: 200px;
+  border: none;
+  border-radius: calc(var(--radius-inset) + 3px);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  transition: background var(--motion-micro) ease-out;
+}
+.tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--text-muted);
+  visibility: hidden;
+}
+.tab:hover .tab-close, .tab.active .tab-close { visibility: visible; }
+.tab-close:hover { background: rgba(0, 0, 0, 0.12); color: var(--text); }
+.tab-new {
+  border: none; background: transparent;
+  width: 28px; height: 28px; border-radius: 50%;
+  color: var(--text-muted); font-size: 15px;
+}
+.tab-new:hover { background: rgba(255, 255, 255, 0.35); }
 
-.content { flex: 1; position: relative; }
+/* ---------- コンテンツ ---------- */
+
+.content { grid-area: content; position: relative; min-height: 0; }
 #view {
   position: absolute;
   inset: 0;
@@ -139,3 +172,5 @@ body[data-layout="side"] .tabs { flex-direction: column; align-items: stretch; }
   border: none;
   background: transparent;
 }
+
+/* ステータスバー / HUD / サイドタブ / トースト は shell-extras.css へ分離 */
