@@ -6,73 +6,76 @@
 <title>Fafarin</title>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="safari.css">
+<link rel="stylesheet" href="safari-b.css">
 </head>
 <body>
-<div class="window" id="window">
+<div class="win">
 
-  <header class="toolbar">
-    <div class="traffic">
-      <button class="tl tl-close" title="閉じる" tabindex="-1"></button>
-      <button class="tl tl-min" title="最小化" tabindex="-1"></button>
-      <button class="tl tl-zoom" title="拡大/縮小" tabindex="-1"></button>
+  <header class="tb">
+    <div class="tl">
+      <button class="tl-dot tl-close" id="win-close" tabindex="-1" aria-label="閉じる"></button>
+      <button class="tl-dot tl-min" id="win-min" tabindex="-1" aria-label="最小化"></button>
+      <button class="tl-dot tl-zoom" id="win-zoom" tabindex="-1" aria-label="拡大/縮小"></button>
+    </div>
+    <div class="tb-nav">
+      <button class="tb-btn on" id="btn-side" title="サイドバーの表示/非表示">
+        <svg viewBox="0 0 20 20"><rect x="2.4" y="3.8" width="15.2" height="12.4" rx="3"/><path d="M8.2 3.8v12.4"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-back" title="戻る">
+        <svg viewBox="0 0 20 20"><path d="M12.6 4.4 7 10l5.6 5.6"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-fwd" title="進む">
+        <svg viewBox="0 0 20 20"><path d="M7.4 4.4 13 10l-5.6 5.6"/></svg>
+      </button>
     </div>
 
-    <div class="nav-group">
-      <button class="tbtn" id="btn-sidebar" title="サイドバーの表示/非表示">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="M9.6 4.5v15"/></svg>
+    <form class="pill" id="addr" autocomplete="off">
+      <span class="pill-lock"><svg viewBox="0 0 20 20"><rect x="5.4" y="9.4" width="9.2" height="7.2" rx="2"/><path d="M7.6 9.4V7.5a2.4 2.4 0 0 1 4.8 0v1.9"/></svg></span>
+      <input id="url-input" spellcheck="false" placeholder="検索またはウェブサイトのアドレスを入力" aria-label="アドレスと検索">
+      <button type="button" class="pill-reload" id="btn-reload" title="再読み込み">
+        <svg viewBox="0 0 20 20"><path d="M16.4 10a6.4 6.4 0 1 1-1.9-4.5"/><path d="M16.6 3.6v3.2h-3.2"/></svg>
       </button>
-      <button class="tbtn" id="btn-back" title="戻る">
-        <svg viewBox="0 0 24 24"><path d="M14.8 5.4 8 12l6.8 6.6"/></svg>
+    </form>
+
+    <div class="tb-actions">
+      <button class="tb-btn" id="btn-share" title="共有">
+        <svg viewBox="0 0 20 20"><path d="M10 3.4v8.6M6.8 6.4 10 3.2l3.2 3.2"/><path d="M6.6 9.6h-.9a2 2 0 0 0-2 2v3.7a2 2 0 0 0 2 2h8.6a2 2 0 0 0 2-2v-3.7a2 2 0 0 0-2-2h-.9"/></svg>
       </button>
-      <button class="tbtn" id="btn-fwd" title="進む">
-        <svg viewBox="0 0 24 24"><path d="M9.2 5.4 16 12l-6.8 6.6"/></svg>
+      <button class="tb-btn" id="btn-newtab" title="新しいタブ">
+        <svg viewBox="0 0 20 20"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-overview" title="タブの概要">
+        <svg viewBox="0 0 20 20"><rect x="3.2" y="3.2" width="5.9" height="5.9" rx="1.6"/><rect x="10.9" y="3.2" width="5.9" height="5.9" rx="1.6"/><rect x="3.2" y="10.9" width="5.9" height="5.9" rx="1.6"/><rect x="10.9" y="10.9" width="5.9" height="5.9" rx="1.6"/></svg>
       </button>
     </div>
-
-    <div class="addr-wrap">
-      <form class="addr" id="addr">
-        <span class="addr-lock" id="addr-lock" hidden>
-          <svg viewBox="0 0 24 24"><rect x="5.5" y="10.8" width="13" height="9" rx="2.6"/><path d="M8.6 10.8V8.1a3.4 3.4 0 0 1 6.8 0v2.7"/></svg>
-        </span>
-        <input id="url-input" spellcheck="false" autocomplete="off" value="スタートページ" aria-label="アドレスと検索">
-        <button class="addr-reload" id="btn-reload" type="button" title="再読み込み">
-          <svg viewBox="0 0 24 24"><path d="M20 11.6a8 8 0 1 0-2.5 5.8"/><path d="M20 5.5v6h-6"/></svg>
-        </button>
-      </form>
-    </div>
-
-    <button class="tbtn" id="btn-share" title="共有">
-      <svg viewBox="0 0 24 24"><path d="M12 3.8v10.4M8.6 7.2 12 3.8l3.4 3.4"/><path d="M7.5 12.2H6.4A1.9 1.9 0 0 0 4.5 14v4.6a1.9 1.9 0 0 0 1.9 1.9h11.2a1.9 1.9 0 0 0 1.9-1.9V14a1.9 1.9 0 0 0-1.9-1.9h-1.1"/></svg>
-    </button>
-    <button class="tbtn" id="btn-newtab" title="新しいタブ">
-      <svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg>
-    </button>
-    <button class="tbtn" id="btn-overview" title="タブの概要">
-      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7.3" height="7.3" rx="2"/><rect x="12.7" y="4" width="7.3" height="7.3" rx="2"/><rect x="4" y="12.7" width="7.3" height="7.3" rx="2"/><rect x="12.7" y="12.7" width="7.3" height="7.3" rx="2"/></svg>
-    </button>
   </header>
 
-  <div class="body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sb-scroll">
-        <div class="sb-group">個人用</div>
+  <div class="main">
+    <aside class="side" id="side">
+      <div class="side-scroll">
+        <div class="side-cap">タブ</div>
         <div class="tablist" id="tabs"></div>
-        <div class="sb-group">iCloud</div>
-        <div class="tablist icloud" id="tabs-icloud"></div>
+        <div class="side-cap sub">iCloud タブ</div>
+        <button class="tab icloud" id="icloud-row">
+          <span class="t-fav ic">☁</span>
+          <span class="t-title">iPhone で開いたタブ</span>
+        </button>
       </div>
-      <button class="sb-newtab" id="tab-new" title="新しいタブ">＋ 新しいタブ</button>
+      <button class="side-new" id="tab-new"><span class="plus">＋</span>新しいタブ</button>
+      <div class="side-foot" id="tab-count">1 個のタブ</div>
     </aside>
+
     <main class="content">
       <iframe id="view" src="../start/index.html?ui=safari" title="Web ページ"></iframe>
     </main>
+
     <div class="overview" id="overview" hidden></div>
   </div>
 
 </div>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast"></div>
 
-<script src="motion.js"></script>
 <script src="bridge.js"></script>
 <script src="tabs-core.js"></script>
 <script src="safari.js"></script>

@@ -1,159 +1,97 @@
-/* safari.css — Safari 26 (macOS Tahoe) Liquid Glass 再現
-   実測: ツールバー 52px / アドレスピル 30px / サイドバー 124px / タブ行 26px */
+/* safari.css — Safari 26 (macOS Tahoe) Liquid Glass 再現 パート1
+   ウィンドウ / ツールバー 52px / トラフィックライト / アドレスピル 36px
+   寸法・配色は承認済み safari26.theme.json（参照画像準拠） */
 
-/* Tahoe 標準壁紙風の背景（ガラスに透ける） */
-body {
-  background:
-    radial-gradient(1250px 820px at 82% -8%, rgba(191, 90, 242, .42), transparent 58%),
-    radial-gradient(1050px 760px at 4% 106%, rgba(10, 132, 255, .38), transparent 56%),
-    radial-gradient(950px 640px at 42% -22%, rgba(94, 92, 231, .5), transparent 55%),
-    linear-gradient(152deg, #2c2b4d 0%, #1d1c33 52%, #131126 100%);
+:root {
+  --accent: #0a84ff;
+  --fg: #f2f2f7;
+  --fg-2: rgba(255,255,255,.62);
+  --fg-3: rgba(255,255,255,.4);
+  --glass: rgba(38,38,52,.72);
+  --edge: rgba(255,255,255,.16);
+  --hairline: rgba(255,255,255,.09);
+  --hover: rgba(255,255,255,.08);
 }
 
-.window { height: 100%; display: flex; flex-direction: column; }
+body { background: linear-gradient(160deg,#262637 0%,#1c1c2a 46%,#14141f 100%); }
 
-/* ── ツールバー 52px ── */
-.toolbar {
-  flex: none; height: 52px; position: relative; z-index: 30;
-  display: flex; align-items: center; gap: 6px; padding: 0 12px 0 8px;
-  background: rgba(255, 255, 255, .05);
-  -webkit-backdrop-filter: blur(32px) saturate(1.8);
-  backdrop-filter: blur(32px) saturate(1.8);
-  border-bottom: 1px solid rgba(255, 255, 255, .07);
-}
-.nav-group { display: flex; gap: 1px; margin-right: 4px; }
-
-/* トラフィックライト 12px・間 8px */
-.traffic { display: flex; gap: 8px; margin-right: 7px; padding-left: 12px; }
-.tl { width: 12px; height: 12px; border-radius: 50%; position: relative; flex: none; }
-.tl-close { background: #ff5f57; }
-.tl-min { background: #febc2e; }
-.tl-zoom { background: #28c840; }
-.traffic:hover .tl::before {
-  position: absolute; inset: 0;
-  font-size: 10px; font-weight: 700; line-height: 12px; text-align: center;
-  color: rgba(0, 0, 0, .55);
-}
-.traffic:hover .tl-close::before { content: "×"; }
-.traffic:hover .tl-min::before { content: "−"; }
-
-/* ツールバーボタン 30px */
-.tbtn {
-  flex: none; width: 30px; height: 30px; border-radius: 7px;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: rgba(255, 255, 255, .82);
-  transition: background var(--motion-micro);
-}
-.tbtn:hover { background: rgba(255, 255, 255, .13); color: #fff; }
-.tbtn:disabled { opacity: .32; pointer-events: none; }
-.tbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.95; stroke-linecap: round; stroke-linejoin: round; }
-
-/* 中央アドレスピル（最大 480px・高さ 30px・角丸 10px） */
-.addr-wrap { flex: 1; min-width: 0; display: flex; justify-content: center; padding: 0 8px; }
-.addr {
-  width: min(480px, 100%); height: 30px;
-  display: flex; align-items: center; gap: 4px; padding: 0 5px 0 10px;
+.win {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  backdrop-filter: blur(26px) saturate(1.6);
   border-radius: 10px;
-  background: rgba(255, 255, 255, .13);
-  border: 1px solid rgba(255, 255, 255, .11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  backdrop-filter: blur(18px) saturate(1.7);
-  transition: background var(--motion-small), box-shadow var(--motion-small);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 24px 80px rgba(0,0,0,.55);
 }
-.addr:focus-within {
-  background: rgba(255, 255, 255, .22);
-  box-shadow: 0 0 0 3.5px rgba(10, 132, 255, .4);
+
+/* ── ツールバー 52px ───────────────────────────── */
+.tb {
+  flex: none; height: 52px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 14px 0 20px;
+  position: relative; z-index: 30;
 }
-.addr-lock { flex: none; width: 15px; display: flex; color: rgba(255, 255, 255, .75); }
-.addr-lock svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.addr input {
-  flex: 1; min-width: 0;
-  color: #f5f5f7; font-size: 13px; text-align: center;
-  user-select: text; -webkit-user-select: text;
-}
-.addr input::placeholder { color: rgba(255, 255, 255, .52); }
-.addr input:focus { text-align: left; }
-.addr-reload {
-  flex: none; width: 25px; height: 25px; border-radius: 6px;
+
+.tl { display: flex; gap: 8px; margin-right: 4px; }
+.tl-dot { width: 12px; height: 12px; border-radius: 50%; }
+.tl-close { background: #ff5f57; }
+.tl-min   { background: #febc2e; }
+.tl-zoom  { background: #28c840; }
+.tl-dot:active { filter: brightness(.85); }
+
+.tb-nav, .tb-actions { display: flex; align-items: center; gap: 2px; }
+.tb-btn {
+  width: 30px; height: 30px; border-radius: 7px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: rgba(255, 255, 255, .68);
+  color: var(--fg-2);
+  transition: background .12s, color .12s;
 }
-.addr-reload:hover { background: rgba(255, 255, 255, .14); color: #fff; }
-.addr-reload svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-btn svg {
+  width: 17px; height: 17px;
+  fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.tb-btn:hover { background: var(--hover); color: var(--fg); }
+.tb-btn:active { background: rgba(255,255,255,.14); }
+.tb-btn.on { color: var(--accent); background: rgba(10,132,255,.16); }
 
-/* ── サイドバー（半透明ガラス・縦タブ） ── */
-.body { flex: 1; display: flex; min-height: 0; position: relative; }
-.sidebar {
-  flex: none; width: 124px; display: flex; flex-direction: column;
-  background: rgba(255, 255, 255, .10);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-  border-right: 1px solid rgba(255, 255, 255, .08);
+/* ── アドレスピル（Liquid Glass 浮遊ピル） ── */
+.pill {
+  flex: 1; min-width: 0; height: 36px;
+  display: flex; align-items: center;
+  background: rgba(255,255,255,.14);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: background .18s, border-color .18s;
 }
-.window.sb-hidden .sidebar { display: none; }
-.sb-scroll { flex: 1; overflow-y: auto; padding: 4px 0 8px; }
-.sb-group {
-  padding: 10px 13px 4px; font-size: 10.5px; font-weight: 700;
-  color: rgba(255, 255, 255, .48); letter-spacing: .3px;
-}
-.tablist { display: flex; flex-direction: column; gap: 1px; padding: 0 5px; }
-
-/* タブ行 26px */
-.tab {
-  display: flex; align-items: center; gap: 7px; height: 26px;
-  padding: 0 3px 0 7px; border-radius: 6px;
-  color: rgba(255, 255, 255, .82); font-size: 11.5px; text-align: left;
-}
-.tab:hover { background: rgba(255, 255, 255, .09); }
-.tab.active { background: rgba(255, 255, 255, .17); color: #fff; }
-.fav {
-  flex: none; width: 15px; height: 15px; border-radius: 4px;
+.pill:focus-within { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.28); }
+.pill-lock {
+  flex: none; width: 34px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 9px; font-weight: 700;
+  color: var(--fg-2);
 }
-.tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-close {
-  flex: none; display: none; width: 17px; height: 17px; border-radius: 4px;
-  font-size: 13px; line-height: 15px; text-align: center; color: rgba(255, 255, 255, .65);
+.pill-lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.pill input {
+  flex: 1; min-width: 0; height: 100%;
+  background: transparent; border: none; outline: none;
+  color: var(--fg); font-size: 13px;
+  text-align: center;
+  caret-color: var(--accent);
 }
-.tab:hover .tab-close { display: block; }
-.tab-close:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+.pill input::placeholder { color: var(--fg-3); }
+.pill input:focus { text-align: left; }
+.pill-reload {
+  flex: none; width: 30px; height: 28px; margin-right: 3px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--fg-2);
+}
+.pill-reload svg {
+  width: 15px; height: 15px;
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round;
+}
+.pill-reload:hover { background: var(--hover); color: var(--fg); }
 
-/* iCloud（他デバイスのタブ）: 閉じるなし・薄め */
-.icloud .tab { color: rgba(255, 255, 255, .55); }
-.icloud .tab:hover { background: rgba(255, 255, 255, .07); }
-.icloud .tab-close { display: none !important; }
-
-.sb-newtab {
-  flex: none; margin: 6px; height: 25px; border-radius: 6px;
-  display: flex; align-items: center; padding: 0 9px;
-  color: rgba(255, 255, 255, .55); font-size: 11px;
-}
-.sb-newtab:hover { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .85); }
-
-/* ── コンテンツ ── */
-.content { flex: 1; min-width: 0; display: flex; background: transparent; }
-
-/* ── タブの概要オーバーレイ（ツールバー直下全体） ── */
-.overview {
-  position: absolute; inset: 0; z-index: 50;
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 28px 40px;
-  background: rgba(12, 12, 22, .42);
-  -webkit-backdrop-filter: blur(26px) saturate(1.5);
-  backdrop-filter: blur(26px) saturate(1.5);
-  overflow-y: auto;
-}
-.ov-cards { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-.ov-card {
-  width: 148px; height: 96px; border-radius: 13px; padding: 10px 8px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-  background: rgba(255, 255, 255, .14);
-  border: 1px solid rgba(255, 255, 255, .15);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
-  color: #fff; font-size: 11px; text-align: center;
-}
-.ov-card:hover { background: rgba(255, 255, 255, .22); }
-.ov-card .fav { width: 24px; height: 24px; border-radius: 6px; font-size: 12px; }
-.ov-card .ov-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ── 本体 ── */
+.main { flex: 1; display: flex; min-height: 0; position: relative; }
