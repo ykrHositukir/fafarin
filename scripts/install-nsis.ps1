@@ -22,7 +22,8 @@ if ($mk -and $mk.Source -like "*.exe" -and (Test-Path $mk.Source)) {
 
 if (-not $mk) {
     Write-Host "::notice::makensis not found -> choco install nsis"
-    choco install nsis -y --no-progress
+    # choco の stdout を Out-Host へ流す（戻り値パイプラインを汚染しないように）
+    choco install nsis -y --no-progress 2>&1 | Out-Host
     Write-Host ("::notice::choco exit={0}" -f $LASTEXITCODE)
 }
 
