@@ -1,4 +1,4 @@
-<!-- fafarin://start/index.html — スタートページ（設計書 第8章） -->
+<!-- fafarin://start/index.html — スタートページ（?ui=vivaldi 既定 / ?ui=safari） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -7,84 +7,165 @@
   <title>スタートページ</title>
   <link rel="stylesheet" href="../shell/glass.css">
   <link rel="stylesheet" href="start.css">
+  <link rel="stylesheet" href="start-vivaldi.css">
+  <link rel="stylesheet" href="start-safari.css">
 </head>
-<body>
-  <!-- スタート背景（全体背景とは独立に設定可能） -->
-  <div class="start-bg" id="start-bg" aria-hidden="true"></div>
+<body data-ui="vivaldi">
+  <div class="sp-bg" id="sp-bg" aria-hidden="true"></div>
 
-  <header class="start-header">
-    <!-- 4 タブ: Home / メモ / Chrome拡張機能 / Fafarin拡張機能 -->
-    <nav class="start-tabs glass" id="start-tabs">
-      <button class="start-tab active" data-panel="home">Home</button>
-      <button class="start-tab" data-panel="memo">メモ</button>
-      <button class="start-tab" data-panel="chrome-ext">Chrome拡張機能</button>
-      <button class="start-tab" data-panel="fafarin-ext">Fafarin拡張機能</button>
-    </nav>
+  <nav class="sp-nav" id="sp-nav" aria-label="クイックアクセス">
+    <button class="sp-navbtn active" data-panel="home">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span>
+      <span class="sp-label">ホーム</span>
+    </button>
+    <button class="sp-navbtn" data-panel="memo">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
+      <span class="sp-label">メモ</span>
+    </button>
+    <button class="sp-navbtn" data-panel="chrome">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 4h4l1.5 3H20l1 4-2.5 1 1.5 4-4 1.5L14 20h-4l-2-2.5L4 16l1.5-4L3 11l1-4h4.5z"/></svg></span>
+      <span class="sp-label">Chrome拡張</span>
+    </button>
+    <button class="sp-navbtn" data-panel="fafarin">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 7h-4V5a3 3 0 0 0-6 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M10 7h4"/></svg></span>
+      <span class="sp-label">Fafarin拡張</span>
+    </button>
+    <button class="sp-navbtn" data-panel="store" id="nav-store">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8h12l-1.2 11a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+      <span class="sp-label">ストア</span>
+    </button>
+  </nav>
 
-    <!-- 右上のペンアイコン: 編集モード（ウィジェット追加 / 配置変更） -->
-    <button class="edit-toggle glass" id="edit-toggle"
-            title="編集モード" aria-label="編集モード">✎</button>
-  </header>
-
-  <main class="start-main">
+  <main class="sp-main">
+    <!-- ▼ ホーム -->
     <section class="panel active" id="panel-home">
-      <div class="clock glass" id="clock" data-widget="clock">
-        <div class="clock-time" id="clock-time">00:00</div>
-        <div class="clock-date" id="clock-date"></div>
-      </div>
+      <div class="v-home">
+        <div class="v-search">
+          <svg class="v-g" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 11v3.6h5.1c-.5 2.3-2.5 3.6-5.1 3.6a5.6 5.6 0 1 1 0-11.2c1.4 0 2.7.5 3.7 1.4l2.6-2.6A9.2 9.2 0 1 0 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.2z"/></svg>
+          <input id="v-search-input" type="text" placeholder="Google を検索" spellcheck="false">
+        </div>
 
-      <div class="weather glass" id="weather" data-widget="weather">
-        <div class="weather-temp">--°</div>
-        <div class="weather-desc">天気情報を取得中…</div>
-      </div>
+        <div class="v-dials" id="v-dials">
+          <button class="v-dial" data-url="https://www.youtube.com">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#ff4b3e,#d21f1f)">▶</span>
+            <span class="v-dial-label">YouTube</span>
+          </button>
+          <button class="v-dial" data-url="https://gemini.google.com">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#8a7bff,#4f6bff)">✦</span>
+            <span class="v-dial-label">Gemini</span>
+          </button>
+          <button class="v-dial" data-url="https://ja.wikipedia.org">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#3f444c,#20242a)">W</span>
+            <span class="v-dial-label">Wikipedia</span>
+          </button>
+        </div>
 
-      <!-- スタートダイヤル（お気に入りサイトのグリッド） -->
-      <div class="dial glass" id="dial" data-widget="dial">
-        <div class="dial-title">スタートダイヤル</div>
-        <div class="dial-grid" id="dial-grid">
-          <button class="dial-item" data-url="https://www.google.com">G</button>
-          <button class="dial-item" data-url="https://www.youtube.com">▶</button>
-          <button class="dial-item" data-url="https://github.com">⌂</button>
-          <button class="dial-item dial-add" id="dial-add" title="サイトを追加">＋</button>
+        <div class="v-cards">
+          <div class="v-card" id="weather-card">
+            <div class="v-card-head">
+              <span id="w-city">津市</span>
+              <span class="v-dim" id="w-date">12/06(土)</span>
+            </div>
+            <div class="v-weather">
+              <div class="v-temp"><span id="w-temp">14</span><small>℃</small></div>
+              <div class="v-wdetails">
+                <div><span class="v-dim">降水確率</span><b>16%</b></div>
+                <div><span class="v-dim">湿度</span><b>65%</b></div>
+                <div><span class="v-dim">風速</span><b>2.5 m/s</b></div>
+              </div>
+            </div>
+            <div class="v-card-foot v-dim">日の出 07:04 ・ 日没 16:49</div>
+          </div>
+
+          <div class="v-card" id="convert-card">
+            <div class="v-card-head">
+              <span class="v-tabs">
+                <button class="v-tab active" data-unit="currency">通貨</button>
+                <button class="v-tab" data-unit="length">長さ</button>
+                <button class="v-tab" data-unit="weight">重さ</button>
+              </span>
+            </div>
+            <div class="v-conv">
+              <div class="v-conv-row">
+                <input id="conv-a" type="text" value="1" inputmode="decimal">
+                <select id="conv-a-unit"><option>米ドル</option><option>日本円</option></select>
+              </div>
+              <button class="v-swap" id="conv-swap" title="入れ替え">⇅</button>
+              <div class="v-conv-row">
+                <input id="conv-b" type="text" value="149.20" readonly>
+                <select id="conv-b-unit"><option>日本円</option><option>米ドル</option></select>
+              </div>
+            </div>
+            <div class="v-card-foot v-dim">1 米ドル = 149.20 円 ・ 参照レート</div>
+          </div>
+        </div>
+
+        <div class="v-links">
+          <button id="v-dl">↓ ダウンロード</button>
+          <button id="v-ul">↑ アップロード</button>
         </div>
       </div>
+
+      <!-- ▼ Safari 風ホーム -->
+      <div class="s-home">
+        <h2 class="s-h">お気に入り</h2>
+        <div class="s-favs" id="s-favs"></div>
+
+        <div class="s-row-head"><h2 class="s-h">最近閉じたタブ</h2><button class="s-clear" id="s-clear">すべて消去</button></div>
+        <div class="s-closed" id="s-closed"></div>
+
+        <h2 class="s-h">プライバシーレポート</h2>
+        <div class="s-privacy">
+          <div class="s-priv-left">
+            <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#30d158" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>
+            <p>Fafarin はトラッカーによる<br>プロファイリングを防いでいます。</p>
+          </div>
+          <div class="s-priv-stats">
+            <div class="s-stat">
+              <span class="s-stat-cap">過去 30 日間</span>
+              <span class="s-stat-sub">プロファイリングから防いだトラッカー</span>
+              <b>84</b>
+            </div>
+            <div class="s-stat">
+              <span class="s-stat-cap">トラッカーが接触した Web サイト</span>
+              <b>62%</b>
+            </div>
+          </div>
+          <p class="s-priv-foot">google.com による 10 個の Web サイトにわたるプロファイリングが阻止されました。</p>
+        </div>
+
+        <h2 class="s-h">iCloud タブ</h2>
+        <div class="s-icloud">
+          <button class="s-icloud-item" data-url="https://www.youtube.com">📱 (4) The Verge × Elon - YouTube</button>
+        </div>
+
+        <button class="s-customize" id="s-customize">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.2-1.6l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.8-1.6L13 2h-2l-.6 2.8a7 7 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.1 1.1.2 1.6l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.8 1.6L11 22h2l.6-2.8a7 7 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6c.1-.5.2-1.1.2-1.6Z"/></svg>
+          スタートページをカスタマイズ
+        </button>
+      </div>
     </section>
 
+    <!-- ▼ メモ -->
     <section class="panel" id="panel-memo">
-      <!-- 付箋ウィジェット（複数枚可・編集モードで移動） -->
-      <div class="sticky glass" data-widget="sticky" contenteditable="true"
-           data-note="1">付箋: ここにメモを入力</div>
-      <button class="sticky-add glass" id="sticky-add">＋ 付箋を追加</button>
+      <div class="sticky" contenteditable="true" data-note="1">ここにメモを入力できます。</div>
+      <button class="sticky-add" id="sticky-add">＋ 付箋を追加</button>
     </section>
 
-    <section class="panel" id="panel-chrome-ext">
-      <p class="panel-hint">Chrome ウェブストアの拡張機能（MV3）をインストールできます。</p>
+    <!-- ▼ Chrome 拡張機能 -->
+    <section class="panel" id="panel-chrome">
+      <p class="panel-hint">Chrome ウェブストアの拡張機能（Manifest V3）をインストールできます。</p>
       <div class="ext-list" id="chrome-ext-list"></div>
     </section>
 
-    <section class="panel" id="panel-fafarin-ext">
-      <!-- Fafarin 内蔵ストアを埋め込み表示（fafarin://extensions/store.html） -->
-      <div class="store-frame glass">
-        <iframe id="store-view" data-src="fafarin://extensions/store.html"
-                title="Fafarin ストア"></iframe>
-      </div>
+    <!-- ▼ Fafarin 拡張機能（ストア埋め込み） -->
+    <section class="panel" id="panel-fafarin">
+      <iframe id="store-view" data-src="../extensions/store.html" title="Fafarin ストア"></iframe>
     </section>
   </main>
 
-  <!-- 編集モードのツールバー（ペンアイコンで表示） -->
-  <div class="edit-bar glass-strong" id="edit-bar" hidden>
-    <button data-add="clock">時計</button>
-    <button data-add="weather">天気</button>
-    <button data-add="dial">ダイヤル</button>
-    <button data-add="sticky">付箋</button>
-    <button data-add="hud">HUD</button>
-    <button class="edit-done" id="edit-done">完了</button>
-  </div>
-
   <script src="../shell/motion.js"></script>
-  <script src="../shell/theme.js"></script>
   <script src="../shell/bridge.js"></script>
   <script src="start.js"></script>
-  <script src="start-edit.js"></script>
 </body>
 </html>
