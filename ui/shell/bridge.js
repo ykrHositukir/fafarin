@@ -47,11 +47,16 @@
         "wikipedia", "youtube", "amazon", "ai"
       ],
       "search.defaultEngine": "google",
-      "theme.list": ["safari26", "vivaldi", "original"],
+      "theme.list": ["vivaldi", "safari", "original"],
       "tabs.list": [],
       "blocker.stats": { blocked: 1337, trackers: 89, domains: 42 },
-      "weather.current": { temp: 18.4, description: "晴れ・風 3 m/s", city: "Tokyo" },
-      "extensions.installed": ["ad-blocker", "yt-auto-skip"]
+      "weather.current": {
+        city: "津市", temp: 14.2,
+        description: "晴れ・風 2.5 m/s",
+        pop: 16, humidity: 65,
+        sunrise: "07:04", sunset: "16:49"
+      },
+      "extensions.installed": ["fafarin-blocker", "fafarin-ytskip"]
     };
     return stubs[method] ?? null;
   }
