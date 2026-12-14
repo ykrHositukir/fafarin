@@ -1,0 +1,110 @@
+/* start-vivaldi.css — Vivaldi 風スタート（参照画像準拠: 溶岩風景 + 中央検索 + ダイヤル + 2カード） */
+
+body[data-ui="vivaldi"] { color: #f0f0f4; }
+body[data-ui="safari"] .v-home { display: none; }
+
+body[data-ui="vivaldi"] .sp-bg {
+  background: url("../assets/start-nether.svg") center / cover no-repeat, #1a0a08;
+}
+body[data-ui="vivaldi"] .sp-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(1000px 480px at 50% 108%, rgba(255,140,40,.10), transparent 60%);
+}
+
+/* 中央カラム */
+body[data-ui="vivaldi"] #panel-home { overflow: hidden; }
+body[data-ui="vivaldi"] .v-home {
+  height: 100%; display: flex; flex-direction: column; align-items: center;
+  padding-top: 92px; gap: 22px;
+}
+
+/* 検索ピル（380×34） */
+body[data-ui="vivaldi"] .v-search {
+  width: 378px; height: 34px; border-radius: 17px; border: 1px solid rgba(255,255,255,.12);
+  background: rgba(40,40,46,.72);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; align-items: center; gap: 10px; padding: 0 16px;
+}
+body[data-ui="vivaldi"] .v-search:focus-within { background: rgba(52,52,58,.8); border-color: rgba(255,255,255,.28); }
+body[data-ui="vivaldi"] .v-g { flex: none; }
+body[data-ui="vivaldi"] .v-search input {
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+  color: #f0f0f4; font-size: 12px; letter-spacing: .2px;
+}
+body[data-ui="vivaldi"] .v-search input::placeholder { color: rgba(255,255,255,.6); }
+
+/* スピードダイヤル（3枚・アイコン48px） */
+body[data-ui="vivaldi"] .v-dials { display: flex; gap: 46px; margin-top: 4px; }
+body[data-ui="vivaldi"] .v-dial {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  background: transparent; border: none; color: rgba(255,255,255,.85);
+}
+body[data-ui="vivaldi"] .v-dial-ico {
+  width: 48px; height: 48px; border-radius: 12px; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 19px; color: #fff;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  border: 1px solid rgba(255,255,255,.16);
+}
+body[data-ui="vivaldi"] .v-dial:hover .v-dial-ico { transform: translateY(-2px); transition: transform .15s; }
+body[data-ui="vivaldi"] .v-dial-label { font-size: 10.5px; color: rgba(255,255,255,.8); }
+
+/* カード（天気 + 換算） */
+body[data-ui="vivaldi"] .v-cards { display: flex; gap: 16px; margin-top: 10px; }
+body[data-ui="vivaldi"] .v-card {
+  width: 252px; padding: 12px 14px; border-radius: 10px;
+  background: rgba(16,16,20,.58);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.1);
+  text-align: left;
+}
+body[data-ui="vivaldi"] .v-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 600; color: #f0f0f4; margin-bottom: 8px;
+}
+body[data-ui="vivaldi"] .v-dim { color: rgba(255,255,255,.5); font-weight: 400; }
+body[data-ui="vivaldi"] .v-weather { display: flex; align-items: center; gap: 18px; }
+body[data-ui="vivaldi"] .v-temp { font-size: 34px; font-weight: 300; line-height: 1; }
+body[data-ui="vivaldi"] .v-temp small { font-size: 14px; color: rgba(255,255,255,.6); }
+body[data-ui="vivaldi"] .v-wdetails { display: flex; flex-direction: column; gap: 3px; font-size: 10px; }
+body[data-ui="vivaldi"] .v-wdetails div { display: flex; gap: 8px; }
+body[data-ui="vivaldi"] .v-wdetails b { color: #e8e8ee; font-weight: 600; }
+body[data-ui="vivaldi"] .v-card-foot { font-size: 9.5px; margin-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+
+/* 換算カード */
+body[data-ui="vivaldi"] .v-tabs { display: flex; gap: 4px; }
+body[data-ui="vivaldi"] .v-tab {
+  border: none; background: transparent; color: rgba(255,255,255,.5);
+  font-size: 10.5px; padding: 3px 8px; border-radius: 9px;
+}
+body[data-ui="vivaldi"] .v-tab.active { background: rgba(123,90,255,.3); color: #fff; }
+body[data-ui="vivaldi"] .v-conv { display: flex; flex-direction: column; gap: 8px; position: relative; }
+body[data-ui="vivaldi"] .v-conv-row { display: flex; gap: 8px; }
+body[data-ui="vivaldi"] .v-conv-row input {
+  flex: 1; min-width: 0; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.07); color: #f0f0f4; font-size: 12.5px; padding: 0 10px; outline: none;
+}
+body[data-ui="vivaldi"] .v-conv-row select {
+  flex: none; width: 96px; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.07); color: #f0f0f4; font-size: 11px; outline: none;
+}
+body[data-ui="vivaldi"] .v-swap {
+  position: absolute; right: 108px; top: 50%; transform: translateY(-50%);
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(60,60,70,.85); color: #f0f0f4; font-size: 11px; z-index: 2;
+}
+body[data-ui="vivaldi"] .v-swap:hover { background: rgba(90,90,102,.9); }
+
+/* 下部リンク */
+body[data-ui="vivaldi"] .v-links {
+  margin-top: auto; padding-bottom: 34px; display: flex; gap: 26px;
+}
+body[data-ui="vivaldi"] .v-links button {
+  background: transparent; border: none; font-size: 11px;
+  color: rgba(255,255,255,.75);
+}
+body[data-ui="vivaldi"] .v-links button:hover { color: #fff; text-decoration: underline; }
+
+body[data-ui="vivaldi"] .sticky,
+body[data-ui="vivaldi"] .ext-row { background: rgba(16,16,20,.62); }
