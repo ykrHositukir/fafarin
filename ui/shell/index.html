@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fafarin</title>
   <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="layout.css">
 </head>
 <body>
-  <!-- 上タブ（設定でサイドタブに切替可能。data-layout="side" で反転） -->
+  <!-- 上タブ（設定でサイドタブに切替。data-layout="side" で反転） -->
   <div class="window glass-strong" id="window">
 
     <nav class="tabbar glass" id="tabbar" aria-label="タブ">
@@ -19,11 +20,9 @@
       </div>
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="1">
-          <span class="favicon" aria-hidden="true"></span>
           <span class="tab-title">スタートページ</span>
         </button>
         <button class="tab" data-tab="2">
-          <span class="favicon" aria-hidden="true"></span>
           <span class="tab-title">新しいタブ</span>
         </button>
         <button class="tab-new" id="tab-new" title="新しいタブ" aria-label="新しいタブ">＋</button>
@@ -61,5 +60,6 @@
   <script src="motion.js"></script>
   <script src="bridge.js"></script>
   <script src="shell.js"></script>
+  <script src="hud.js"></script>
 </body>
 </html>
