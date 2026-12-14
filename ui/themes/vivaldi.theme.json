@@ -1,0 +1,50 @@
+{
+  "$schema": "./theme.schema.json",
+  "name": "vivaldi",
+  "display": "Vivaldi 風",
+  "description": "Vivaldi 風のコンパクト UI。タブスタッキング・パネル・各タブ音量ミキサー等の要素をサポート（設計書 第6章）",
+  "colors": {
+    "accent": "#ef3957",
+    "text": { "primary": "#1e2225", "muted": "#6b7278" },
+    "glass": {
+      "tint": "rgba(240,241,242,0.92)",
+      "tintDark": "rgba(26,28,30,0.92)",
+      "edge": "rgba(0,0,0,0.08)",
+      "edgeSoft": "rgba(0,0,0,0.12)",
+      "blurBase": 6,
+      "blurStrong": 12,
+      "saturate": 1.0
+    },
+    "backgrounds": {
+      "start": "linear-gradient(135deg,#e8dfe4,#dfe3ea)",
+      "global": "#e8e9ea",
+      "startBlur": 8,
+      "globalBlur": 0,
+      "tabStackColors": ["#ef3957", "#2e7dd1", "#3aa76d", "#d18f2e", "#8e5bd1"]
+    }
+  },
+  "shape": {
+    "radiusWindow": 4,
+    "radiusPanel": 4,
+    "radiusInset": 3,
+    "cornerContinuity": false
+  },
+  "layout": {
+    "tabsPosition": "top",
+    "sidebarDefault": true,
+    "toolbarHeight": 36,
+    "hudDraggable": true,
+    "trafficLights": true,
+    "tabStacking": true,
+    "tabAudioMixer": true,
+    "muteAllTabs": true,
+    "statusBar": true,
+    "panelWebPanels": true
+  },
+  "motion": {
+    "durations": { "micro": 90, "small": 150, "medium": 240, "large": 360 },
+    "spring": { "stiffness": 420, "damping": 32, "mass": 1 },
+    "pageTransitions": "none",
+    "tabSwitch": "instant"
+  }
+}
