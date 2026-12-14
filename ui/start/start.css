@@ -1,0 +1,184 @@
+/*
+ * start.css — スタートページ（設計書 第8章）
+ * Liquid Glass 素材は shell/glass.css と同一トークン体系。
+ */
+
+:root {
+  --glass-tint: rgba(255, 255, 255, 0.55);
+  --glass-tint-dark: rgba(28, 30, 34, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.55);
+  --glass-edge-soft: rgba(255, 255, 255, 0.22);
+  --radius-panel: 12px;
+  --radius-inset: 10px;
+  --accent: #216b91;
+  --text: #151617;
+  --text-muted: #6e7477;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Segoe UI Variable", "Segoe UI", "Noto Sans JP", sans-serif;
+  color: var(--text);
+}
+
+/* スタート背景（全体背景とは独立。blur はテーマで指定可） */
+.start-bg {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #cfe3ef, #e8f1f7 60%, #f6f9fb);
+  background-size: cover;
+  background-position: center;
+  z-index: -1;
+}
+.start-bg.blurred { filter: blur(24px) saturate(1.2); transform: scale(1.04); }
+
+.glass {
+  background: var(--glass-tint);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--glass-edge-soft);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.18);
+  border-radius: var(--radius-panel);
+}
+.glass-strong {
+  background: color-mix(in srgb, var(--glass-tint) 80%, white 20%);
+  backdrop-filter: blur(40px) saturate(1.6);
+  border: 1px solid var(--glass-edge-soft);
+  border-radius: var(--radius-panel);
+}
+
+.start-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 0;
+}
+
+.start-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+}
+.start-tab {
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  border-radius: var(--radius-inset);
+  font-size: 13px;
+  color: var(--text);
+}
+.start-tab.active { background: rgba(255, 255, 255, 0.5); }
+
+.edit-toggle {
+  margin-left: auto;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: none;
+  font-size: 17px;
+  color: var(--text);
+}
+body.editing .edit-toggle { background: var(--accent); color: #fff; }
+
+.start-main { padding: 28px 24px 48px; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* 時計ウィジェット */
+.clock {
+  display: inline-block;
+  padding: 18px 28px;
+  text-align: center;
+}
+.clock-time { font-size: 44px; font-weight: 300; letter-spacing: 2px; }
+.clock-date { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+/* 天気ウィジェット */
+.weather {
+  display: inline-block;
+  padding: 18px 24px;
+  margin-left: 16px;
+}
+.weather-temp { font-size: 30px; font-weight: 400; }
+.weather-desc { font-size: 12px; color: var(--text-muted); }
+
+/* スタートダイヤル */
+.dial { display: inline-block; padding: 20px 24px; margin-top: 24px; }
+.dial-title { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+.dial-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 84px);
+  gap: 14px;
+}
+.dial-item {
+  width: 84px; height: 84px;
+  border-radius: var(--radius-panel);
+  border: none;
+  background: rgba(255, 255, 255, 0.4);
+  font-size: 24px;
+  color: var(--text);
+}
+.dial-item:hover { background: rgba(255, 255, 255, 0.65); }
+.dial-add { color: var(--text-muted); }
+
+/* メモ（付箋） */
+.sticky {
+  display: inline-block;
+  min-width: 220px;
+  min-height: 140px;
+  padding: 14px;
+  font-size: 14px;
+  outline: none;
+  user-select: text;
+  background: rgba(255, 244, 179, 0.75);
+}
+.sticky-add {
+  margin-left: 12px;
+  padding: 10px 16px;
+  border: none;
+  font-size: 13px;
+}
+
+/* 拡張機能パネル */
+.panel-hint { font-size: 13px; color: var(--text-muted); }
+.ext-list { display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
+.ext-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  font-size: 13px;
+}
+.ext-item span { color: var(--text-muted); }
+
+/* 編集モード */
+body.editing [data-widget] {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+.edit-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.edit-bar button {
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: var(--radius-inset);
+  font-size: 13px;
+  color: var(--text);
+}
+.edit-bar button:hover { background: rgba(255, 255, 255, 0.4); }
+.edit-bar .edit-done { color: var(--accent); font-weight: 600; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --glass-tint: var(--glass-tint-dark); --text: #f2f4f5; }
+  .start-bg { background: linear-gradient(135deg, #1c2530, #232f3d 60%, #2a3542); }
+}
