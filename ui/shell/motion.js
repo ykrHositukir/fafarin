@@ -8,13 +8,12 @@
  *   Motion.small(el)   … 200ms  メニュー開閉・チェック切替
  *   Motion.medium(el)  … 320ms  パネル・タブ遷移
  *   Motion.large(el)   … 480ms  ウィンドウ・画面遷移
- *   Motion.spring(el)  … スプリング（タブのドラッグ再配置、HUD スナップ）
+ *   Motion.spring(el)  … スプリング（タブ再配置、HUD スナップ）
  */
 
 (function () {
   "use strict";
 
-  // theme.json の motion セクションで上書き可能
   const TOKENS = {
     micro: 120,
     small: 200,
@@ -26,32 +25,30 @@
   const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
   /** duration キーでアニメーション実行 */
-  function animate(el, keyframes, token, easing = EASE_OUT) {
+  function animate(el, keyframes, token) {
     if (!el || typeof el.animate !== "function") return null;
     const duration = TOKENS[token] ?? token;
     return el.animate(keyframes, {
       duration,
-      easing,
-      fill: "both",
-      composite: "replace"
+      easing: EASE_OUT,
+      fill: "both"
     });
   }
 
   /**
-   * スプリング収束を keyframes に離散化（設計書 表3-1 の物理モデル）。
+   * スプリング収束を keyframes に離散化。
    * x'' = -k/m * x - c/m * x' を 60fps でサンプルする。
    */
-  function springKeyframes(from, to, { stiffness, damping, mass } = TOKENS.spring) {
+  function springKeyframes(distance, { stiffness, damping, mass } = TOKENS.spring) {
     const dt = 1 / 60;
-    let x = 0, v = 0; // 変位（to からの差分）と速度
+    let x = 1, v = 0; // 変位（1 = 出発点）と速度
     const frames = [];
     for (let i = 0; i < 120; i++) {
-      const a = (-stiffness * x - damping * v) / mass;
+      const a = (-stiffness * (x - 0) - damping * v) / mass;
       v += a * dt;
       x += v * dt;
-      const progress = 1 - x / (from - to || 1);
       frames.push({
-        transform: `translateY(${(1 - progress) * (from - to)}px)`,
+        transform: `translateY(${distance * x}px)`,
         offset: Math.min(1, (i + 1) * dt * 3)
       });
       if (Math.abs(x) < 0.001 && Math.abs(v) < 0.001) break;
@@ -76,7 +73,6 @@
     small: (el, kf) => animate(el, kf, "small"),
     medium: (el, kf) => animate(el, kf, "medium"),
     large: (el, kf) => animate(el, kf, "large"),
-    spring: (el, from, to) =>
-      animate(el, springKeyframes(from, to), "large", "linear")
+    spring: (el, distance) => animate(el, springKeyframes(distance), "large")
   };
 })();
