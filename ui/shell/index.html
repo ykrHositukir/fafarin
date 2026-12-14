@@ -1,4 +1,4 @@
-<!-- fafarin://shell/index.html — ブラウザ UI シェル（設計書 第3章・第5章・第7章） -->
+<!-- fafarin://shell/index.html — ブラウザ UI シェル（設計書 第3・5・7章） -->
 <!DOCTYPE html>
 <html lang="ja" data-ui="safari26">
 <head>
@@ -7,59 +7,98 @@
   <title>Fafarin</title>
   <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="shell-extras.css">
+  <link rel="stylesheet" href="theme-skin.css">
 </head>
 <body>
-  <!-- 上タブ（設定でサイドタブに切替。data-layout="side" で反転） -->
   <div class="window glass-strong" id="window">
-
-    <nav class="tabbar glass" id="tabbar" aria-label="タブ">
-      <div class="traffic-lights" aria-hidden="true">
-        <button class="tl close" title="閉じる"></button>
-        <button class="tl min" title="最小化"></button>
-        <button class="tl zoom" title="最大化"></button>
+    <!-- トラフィックライト（グリッドで各行に配置） -->
+    <div class="traffic-lights" aria-hidden="true">
+      <button class="tl close" title="閉じる" tabindex="-1"></button>
+      <button class="tl min" title="最小化" tabindex="-1"></button>
+      <button class="tl zoom" title="最大化" tabindex="-1"></button>
+    </div>
+    <nav class="toolbar" aria-label="ナビゲーション">
+      <div class="nav-cluster">
+        <button class="icon-btn" id="btn-back" title="戻る">‹</button>
+        <button class="icon-btn" id="btn-forward" title="進む">›</button>
+        <button class="icon-btn" id="btn-reload" title="再読み込み">⟳</button>
       </div>
+      <div class="urlbar glass-inset">
+        <!-- 虫眼鏡: 検索エンジン切替（既定 Google） -->
+        <button class="icon-btn small" id="engine-toggle"
+                title="検索エンジンを切替">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+          </svg>
+        </button>
+        <input id="url-input" type="text" spellcheck="false"
+               placeholder="Google で検索、または URL を入力">
+      </div>
+      <div class="action-cluster">
+        <button class="icon-btn" id="btn-themes" title="テーマ切替">◑</button>
+        <button class="icon-btn" id="btn-layout" title="タブ位置切替（上/サイド）">⇄</button>
+        <button class="icon-btn" id="btn-store" title="Fafarin ストア">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a3 3 0 0 0-6 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M10 7h4"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-menu" title="メニュー">≡</button>
+      </div>
+    </nav>
+    <nav class="tabbar" id="tabbar" aria-label="タブ">
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="1">
           <span class="tab-title">スタートページ</span>
+          <span class="tab-close" title="閉じる">×</span>
         </button>
         <button class="tab" data-tab="2">
           <span class="tab-title">新しいタブ</span>
+          <span class="tab-close" title="閉じる">×</span>
         </button>
-        <button class="tab-new" id="tab-new" title="新しいタブ" aria-label="新しいタブ">＋</button>
       </div>
+      <button class="tab-new" id="tab-new" title="新しいタブ">＋</button>
     </nav>
-
-    <nav class="toolbar glass" aria-label="ナビゲーション">
-      <button class="icon-btn" id="btn-back" title="戻る" aria-label="戻る">‹</button>
-      <button class="icon-btn" id="btn-forward" title="進む" aria-label="進む">›</button>
-      <button class="icon-btn" id="btn-reload" title="再読み込み" aria-label="再読み込み">⟳</button>
-
-      <div class="urlbar glass-inset">
-        <!-- 虫眼鏡アイコン: クリックで検索エンジン切替メニュー（既定 Google） -->
-        <button class="icon-btn search-toggle" id="engine-toggle"
-                title="検索エンジンを切替" aria-label="検索エンジンを切替">🔍</button>
-        <input id="url-input" type="text" spellcheck="false"
-               placeholder="Google で検索、または URL を入力">
-        <button class="icon-btn" id="btn-menu" title="メニュー" aria-label="メニュー">≡</button>
-      </div>
-
-      <div class="engine-menu glass-strong" id="engine-menu" hidden></div>
-    </nav>
-
-    <!-- HUD: ドラッグ移動可能なフローティング領域（設計書 第8章） -->
-    <div class="hud glass-strong" id="hud" tabindex="0">
-      <div class="hud-handle" title="ドラッグで移動">⠿</div>
-      <div class="hud-body" id="hud-body">HUD ウィジェット領域</div>
-    </div>
-
     <main class="content" id="content">
       <iframe id="view" src="fafarin://start/index.html" title="ページ表示"></iframe>
     </main>
+    <!-- ステータスバー（Vivaldi 等で表示） -->
+    <footer class="statusbar" id="statusbar">
+      <div class="sb-left">
+        <span class="sb-shield" title="広告ブロッカー">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/>
+          </svg>
+        </span>
+        <span id="sb-blocked">ブロック 0</span>
+      </div>
+      <div class="sb-link" id="sb-link"></div>
+      <div class="sb-right">
+        <button id="sb-mute" title="すべてのタブをミュート">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="sb-zoom-out" title="ズームアウト">−</button>
+        <span id="sb-zoom-label">100%</span>
+        <button id="sb-zoom-in" title="ズームイン">＋</button>
+      </div>
+    </footer>
+    <!-- メニュー（エンジン / テーマ共用） -->
+    <div class="menu glass-strong" id="engine-menu" hidden></div>
+    <div class="menu glass-strong" id="theme-menu" hidden></div>
+    <!-- HUD: ドラッグ移動可（第8章） -->
+    <div class="hud glass-strong" id="hud" tabindex="0">
+      <div class="hud-handle" title="ドラッグで移動">⠿</div>
+      <div class="hud-body" id="hud-body">
+        <div class="hud-title">クイック操作</div>
+        <button class="hud-btn" data-hud="reload">ページ再読み込み</button>
+        <button class="hud-btn" data-hud="top">ページ先頭へ</button>
+        <button class="hud-btn" data-hud="store">ストアを開く</button>
+      </div>
+    </div>
   </div>
-
   <script src="motion.js"></script>
+  <script src="theme.js"></script>
   <script src="bridge.js"></script>
   <script src="shell.js"></script>
+  <script src="tabs.js"></script>
   <script src="hud.js"></script>
 </body>
 </html>
