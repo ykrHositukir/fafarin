@@ -1,10 +1,10 @@
 //! CEF ラッパ（設計書 第2章）
 //!
 //! M2 マイルストーンで実装する内容:
-//!   - CefMainArgs / CefApp / CefClient の構築（cef クレートを利用）
+//!   - CefMainArgs / CefApp / CefClient の構築
 //!   - サブプロセス起動（--type=renderer 等）の分岐
-//!   - fafarin:// カスタムスキームの登録（CefSchemeRegistrar）
-//!   - CefMessageRouter による JSON-RPC ブリッジ（ui/shell/bridge.js と対）
+//!   - fafarin:// カスタムスキーム登録（CefSchemeRegistrar）
+//!   - CefMessageRouter による JSON-RPC ブリッジ
 //!
 //! 現段階は骨格のみ。run() は設定を検証して正常終了する。
 
@@ -26,11 +26,11 @@ pub struct BrowserConfig {
     pub settings: CefSettings,
     /// scripts/package-ui.ps1 が生成する ui_bundle/ ディレクトリ
     pub ui_bundle_dir: PathBuf,
-    /// 起動時に UI プロセスへ読み込む URL
+    /// UI プロセスへ読み込む URL
     pub start_url: String,
 }
 
-/// CEF を初期化してメッセージループに入る（M2 で実装）。
+/// CEF を初期化してメッセージループへ入る（M2 で実装）。
 pub fn run(config: BrowserConfig) -> Result<()> {
     tracing::info!(
         start_url = %config.start_url,
