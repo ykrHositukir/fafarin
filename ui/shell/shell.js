@@ -1,130 +1,150 @@
-/*
- * shell.js — シェル配線コア（メニュー / エンジン切替 / テーマ切替 / URL バー）
- * タブ・ナビ・ステータスバーは tabs.js、HUD ドラッグは hud.js、テーマ適用は theme.js
- */
+/* shell.js — テーマ切替 / メニュー / トースト / 共通配線
+   テーマは ?ui=vivaldi|safari|original（既定 vivaldi）。iframe のスタートページにも同期。 */
 
 (function () {
   "use strict";
 
-  const $ = (sel) => document.querySelector(sel);
-  const view = $("#view");
-  const PROD = location.protocol === "fafarin:";
-  window.FAFARIN_DEV = !PROD;
+  const html = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const THEMES = ["vivaldi", "safari", "original"];
 
-  // 開発環境（file:// / http）では相対パスでスタートページを読む
-  // （?r= は開発時のブラウザキャッシュ回避。本番 fafarin:// では不使用）
-  window.DEV_BUST = () => `?r=${Date.now().toString(36)}`;
-  if (!PROD) view.src = `../start/index.html${window.DEV_BUST()}`;
+  let theme = params.get("ui");
+  if (!THEMES.includes(theme)) theme = "vivaldi"; // 既定: Vivaldi 配置・サイドタブ
 
-  // ---- トースト通知（全操作のフィードバック） ----
-  let toastEl = null;
-  window.toast = function (text) {
-    if (toastEl) toastEl.remove();
-    toastEl = document.createElement("div");
-    toastEl.className = "toast glass-strong";
-    toastEl.textContent = text;
-    document.body.appendChild(toastEl);
-    window.Motion.small(toastEl, [
-      { opacity: 0, transform: "translate(-50%, 12px)" },
+  function applyTheme(next) {
+    theme = next;
+    html.dataset.ui = next;
+    document.title = "Fafarin";
+    const view = document.querySelector("#view");
+    if (view) view.src = `../start/index.html?ui=${next}${window.DEV_BUST()}`;
+    try { localStorage.setItem("fafarin.theme", next); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("fafarin:theme", { detail: next }));
+  }
+
+  // 開発用キャッシュ回避（初期同期より先に定義する）
+  window.DEV_BUST = () => location.protocol === "fafarin:" ? "" : `&r=${Date.now().toString(36)}`;
+
+  if (params.get("ui")) {
+    html.dataset.ui = theme;
+  } else {
+    try { theme = localStorage.getItem("fafarin.theme") || theme; } catch (e) {}
+    html.dataset.ui = theme;
+  }
+
+  // 初期表示: iframe のスタートページをテーマに同期
+  const bootView = document.querySelector("#view");
+  if (bootView && !bootView.dataset.booted) {
+    bootView.dataset.booted = "1";
+    bootView.src = `../start/index.html?ui=${theme}${window.DEV_BUST()}`;
+  }
+
+  // ---- トースト ----
+  const toastEl = document.querySelector("#toast");
+  let toastTimer = null;
+  window.toast = (msg) => {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    window.Motion?.small(toastEl, [
+      { opacity: 0, transform: "translate(-50%, 8px)" },
       { opacity: 1, transform: "translate(-50%, 0)" }
     ]);
-    setTimeout(() => {
-      if (!toastEl) return;
-      window.Motion.small(toastEl, [{ opacity: 1 }, { opacity: 0 }]).onfinish =
-        () => toastEl?.remove();
-    }, 2200);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1800);
   };
 
-  // ---- メニュー共通（位置はトリガーボタンに追従） ----
-  window.toggleMenu = function (menu, trigger) {
-    const wasHidden = menu.hidden;
-    document.querySelectorAll(".menu").forEach((m) => (m.hidden = true));
-    if (!wasHidden) return;
-    const win = $("#window").getBoundingClientRect();
-    const r = trigger.getBoundingClientRect();
-    menu.style.left = `${Math.min(r.left - win.left, win.width - 240)}px`;
-    menu.style.top = `${r.bottom - win.top + 6}px`;
-    menu.hidden = false;
-    window.Motion.small(menu, [
-      { opacity: 0, transform: "translateY(-6px) scale(0.97)" },
-      { opacity: 1, transform: "translateY(0) scale(1)" }
-    ]);
-  };
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".menu") && !e.target.closest("#engine-toggle") &&
-        !e.target.closest("#btn-themes")) {
-      document.querySelectorAll(".menu").forEach((m) => (m.hidden = true));
-    }
-  });
-
-  // ---- 検索エンジン切替メニュー（虫眼鏡アイコン、既定 Google） ----
-  const ENGINE_LABEL = { google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo",
-    brave: "Brave Search", wikipedia: "Wikipedia", youtube: "YouTube",
-    amazon: "Amazon", ai: "AI 検索" };
-  const engineMenu = $("#engine-menu");
-  const urlInput = $("#url-input");
-
-  async function initEngines() {
-    const engines = await window.fafarin.invoke("search.listEngines");
-    const current = await window.fafarin.invoke("search.defaultEngine");
-    engineMenu.innerHTML = "";
-    for (const id of engines) {
-      const b = document.createElement("button");
-      b.innerHTML = `<span>${ENGINE_LABEL[id] || id}</span><span class="sel">${id === current ? "✓" : ""}</span>`;
-      b.addEventListener("click", async () => {
-        await window.fafarin.invoke("search.setDefault", { engine: id });
-        initEngines();
-        urlInput.placeholder = `${ENGINE_LABEL[id] || id} で検索、または URL を入力`;
-        window.toast(`検索エンジン: ${ENGINE_LABEL[id] || id}`);
-      });
-      engineMenu.appendChild(b);
-    }
-  }
-  $("#engine-toggle").addEventListener("click", () =>
-    window.toggleMenu(engineMenu, $("#engine-toggle")));
-
-  // ---- テーマ切替メニュー（Safari 26 / Vivaldi / オリジナル） ----
-  const themeMenu = $("#theme-menu");
-  function buildThemeMenu() {
-    const cur = window.FafarinTheme.current();
-    themeMenu.innerHTML = "";
-    for (const id of window.FafarinTheme.names) {
-      const b = document.createElement("button");
-      b.innerHTML = `<span>${window.FafarinTheme.display[id]}</span><span class="sel">${id === cur ? "✓" : ""}</span>`;
-      b.addEventListener("click", async () => {
-        themeMenu.hidden = true;
-        try {
-          await window.FafarinTheme.load(id);
-          try { await view.contentWindow.FafarinTheme?.load(id); } catch (e) {}
-          window.toast(`テーマ: ${window.FafarinTheme.display[id]}`);
-        } catch (e) {
-          window.toast("テーマの読み込みに失敗しました");
-        }
-      });
-      themeMenu.appendChild(b);
-    }
-  }
-  $("#btn-themes").addEventListener("click", () => {
-    buildThemeMenu();
-    window.toggleMenu(themeMenu, $("#btn-themes"));
-  });
-
-  // ---- ストアボタン ----
-  window.openStore = function () {
-    view.src = PROD ? "fafarin://extensions/store.html" : "../extensions/store.html";
+  // ---- ストアを開く ----
+  window.openStore = () => {
+    const view = document.querySelector("#view");
+    const dev = `../extensions/store.html${window.DEV_BUST().replace("&", "?")}`;
+    view.src = location.protocol === "fafarin:" ? "fafarin://extensions/store.html" : dev;
     window.toast("Fafarin ストア");
   };
 
-  // ---- URL バー: Enter で遷移（判定は Rust 側 classify_input と同一規則） ----
-  urlInput.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
-    const input = urlInput.value.trim();
-    if (!input) return;
-    window.fafarin.invoke("tabs.navigate", { input });
-    if (!PROD) window.toast(`「${input}」→ M3 で実際のページ表示に接続`);
+  // ---- テーマ切替メニュー ----
+  const themeMenu = document.querySelector("#theme-menu");
+  const themeNames = { vivaldi: "Vivaldi 風", safari: "Safari 26 風", original: "Fafarin オリジナル" };
+  function buildMenu(menu, items, onPick) {
+    menu.innerHTML = "";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = `<span class="mi-ico">${it.ico}</span>${it.label}`;
+      b.setAttribute("aria-checked", it.on ? "true" : "false");
+      b.addEventListener("click", () => { onPick(it); menu.hidden = true; });
+      menu.appendChild(b);
+    });
+  }
+  function openMenu(menu, anchor) {
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.left = `${Math.min(r.left, window.innerWidth - 200)}px`;
+    menu.hidden = false;
+    window.Motion?.small(menu, [
+      { opacity: 0, transform: "translateY(-6px)" },
+      { opacity: 1, transform: "translateY(0)" }
+    ]);
+  }
+  document.querySelector("#btn-themes").addEventListener("click", (e) => {
+    buildMenu(themeMenu, THEMES.map((t) => ({
+      ico: t === theme ? "✓" : "·", label: themeNames[t], key: t,
+    })), (it) => { applyTheme(it.key); window.toast(`${themeNames[it.key]} テーマ`); });
+    openMenu(themeMenu, e.currentTarget);
+  });
+  document.querySelector("#btn-menu").addEventListener("click", (e) => {
+    buildMenu(themeMenu, [
+      { ico: "◫", label: "新しいタブ", key: "__newtab" },
+      { ico: "⤓", label: "ダウンロードパネル", key: "__dl" },
+      { ico: "✎", label: "テーマ切替…", key: "__theme" },
+    ], (it) => {
+      if (it.key === "__newtab") document.querySelector("#tab-new").click();
+      if (it.key === "__dl") document.querySelector('[data-sbv="downloads"]').click();
+      if (it.key === "__theme") document.querySelector("#btn-themes").click();
+    });
+    openMenu(themeMenu, e.currentTarget);
   });
 
-  // ---- 起動 ----
-  window.FafarinTheme.init().then(buildThemeMenu);
-  initEngines();
+  // ---- 検索エンジン切替 ----
+  const engineMenu = document.querySelector("#engine-menu");
+  const engines = [
+    ["Google", "G", "#4a72f5"], ["Bing", "B", "#0d8484"], ["DuckDuckGo", "D", "#de5833"],
+    ["Brave", "Br", "#fb542b"], ["Wikipedia", "W", "#3aa76d"], ["YouTube", "▶", "#e33"],
+    ["Amazon", "A", "#ff9900"], ["AI 検索", "✦", "#7b5aff"],
+  ];
+  let engine = "Google";
+  document.querySelector("#engine-toggle").addEventListener("click", (e) => {
+    buildMenu(engineMenu, engines.map(([name, ico, color]) => ({
+      ico: `<span class="fav" style="background:${color}">${ico}</span>`,
+      label: name,
+    })), (it) => { engine = it.label; window.toast(`検索エンジン: ${engine}`); });
+    openMenu(engineMenu, e.currentTarget);
+  });
+
+  // ---- アドレス入力（Enter で iframe を遷移） ----
+  const urlInput = document.querySelector("#url-input");
+  urlInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const q = urlInput.value.trim();
+    if (!q) return;
+    const isUrl = /^https?:\/\//.test(q) || /^[\w-]+(\.[\w-]+)+/.test(q);
+    const target = isUrl ? (q.includes("://") ? q : `https://${q}`)
+      : `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    const view = document.querySelector("#view");
+    try { view.src = target; } catch (err) {}
+    document.querySelector("#sb-link").textContent = target;
+    window.fafarin?.invoke?.("tabs.navigate", { input: q });
+  });
+
+  // ---- 外クリックでメニューを閉じる ----
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".menu") && !e.target.closest("#engine-toggle") &&
+        !e.target.closest("#btn-themes") && !e.target.closest("#btn-menu")) {
+      themeMenu.hidden = true;
+      engineMenu.hidden = true;
+    }
+  });
+
+  // ---- ブロック統計 ----
+  window.fafarin?.invoke?.("blocker.stats").then((s) => {
+    if (s) document.querySelector("#sb-blocked").textContent = `ブロック ${s.blocked}`;
+  }).catch(() => {});
 })();
