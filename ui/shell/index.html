@@ -1,101 +1,171 @@
-<!-- fafarin://shell/index.html — ブラウザ UI シェル（設計書 第3・5・7章） -->
+<!-- fafarin://shell/index.html — ブラウザ UI シェル（Vivaldi / Safari 26 配置準拠・既定サイドタブ） -->
 <!DOCTYPE html>
-<html lang="ja" data-ui="safari26">
+<html lang="ja" data-ui="vivaldi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fafarin</title>
   <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="layout.css">
-  <link rel="stylesheet" href="shell-extras.css">
-  <link rel="stylesheet" href="theme-skin.css">
+  <link rel="stylesheet" href="skin-vivaldi.css">
+  <link rel="stylesheet" href="skin-safari.css">
 </head>
 <body>
-  <div class="window glass-strong" id="window">
-    <!-- トラフィックライト（グリッドで各行に配置） -->
-    <div class="traffic-lights" aria-hidden="true">
-      <button class="tl close" title="閉じる" tabindex="-1"></button>
-      <button class="tl min" title="最小化" tabindex="-1"></button>
-      <button class="tl zoom" title="最大化" tabindex="-1"></button>
+  <div class="window" id="window">
+
+    <div class="caption-safari" aria-hidden="true">
+      <button class="tl tl-close" title="閉じる" tabindex="-1"></button>
+      <button class="tl tl-min" title="最小化" tabindex="-1"></button>
+      <button class="tl tl-zoom" title="最大化" tabindex="-1"></button>
     </div>
-    <nav class="toolbar" aria-label="ナビゲーション">
+    <div class="caption-win" aria-hidden="true">
+      <button class="cap" id="cap-min" title="最小化">─</button>
+      <button class="cap" id="cap-max" title="最大化">▢</button>
+      <button class="cap cap-close" id="cap-close" title="閉じる">✕</button>
+    </div>
+
+    <header class="chrome" id="chrome">
       <div class="nav-cluster">
-        <button class="icon-btn" id="btn-back" title="戻る">‹</button>
-        <button class="icon-btn" id="btn-forward" title="進む">›</button>
-        <button class="icon-btn" id="btn-reload" title="再読み込み">⟳</button>
+        <button class="icon-btn" id="btn-back" title="戻る"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn" id="btn-fwd" title="進む"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="icon-btn" id="btn-reload" title="再読み込み"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg></button>
       </div>
-      <div class="urlbar glass-inset">
-        <!-- 虫眼鏡: 検索エンジン切替（既定 Google） -->
-        <button class="icon-btn small" id="engine-toggle"
-                title="検索エンジンを切替">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
-          </svg>
+      <div class="address" id="address">
+        <button class="engine-chip" id="engine-toggle" title="検索エンジン">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
         </button>
-        <input id="url-input" type="text" spellcheck="false"
-               placeholder="Google で検索、または URL を入力">
+        <input id="url-input" type="text" spellcheck="false" placeholder="Google で検索、または URL を入力">
+        <span class="addr-clock" id="addr-clock">00:00</span>
       </div>
       <div class="action-cluster">
-        <button class="icon-btn" id="btn-themes" title="テーマ切替">◑</button>
-        <button class="icon-btn" id="btn-layout" title="タブ位置切替（上/サイド）">⇄</button>
-        <button class="icon-btn" id="btn-store" title="Fafarin ストア">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a3 3 0 0 0-6 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M10 7h4"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="btn-menu" title="メニュー">≡</button>
+        <button class="icon-btn" id="btn-themes" title="テーマ切替"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" fill="none"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+        <button class="icon-btn" id="btn-layout" title="タブ位置切替（サイド／上部）"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+        <button class="icon-btn" id="btn-store" title="Fafarin ストア"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 7h-4V5a3 3 0 0 0-6 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M10 7h4"/></svg></button>
+        <button class="icon-btn" id="btn-menu" title="メニュー"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
-    </nav>
-    <nav class="tabbar" id="tabbar" aria-label="タブ">
-      <div class="tabs" id="tabs">
-        <button class="tab active" data-tab="1">
-          <span class="tab-title">スタートページ</span>
-          <span class="tab-close" title="閉じる">×</span>
-        </button>
-        <button class="tab" data-tab="2">
-          <span class="tab-title">新しいタブ</span>
-          <span class="tab-close" title="閉じる">×</span>
-        </button>
-      </div>
-      <button class="tab-new" id="tab-new" title="新しいタブ">＋</button>
-    </nav>
-    <main class="content" id="content">
-      <iframe id="view" src="fafarin://start/index.html" title="ページ表示"></iframe>
-    </main>
-    <!-- ステータスバー（Vivaldi 等で表示） -->
+    </header>
+
+    <div class="chrome-main" id="chrome-main">
+      <nav class="strip" id="panel-strip" aria-label="パネル">
+        <button data-sbv="tabs" class="on" title="タブ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></button>
+        <button data-sbv="downloads" title="ダウンロード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg></button>
+        <button data-sbv="bookmarks" title="ブックマーク"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>
+        <button data-sbv="history" title="履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></button>
+        <button data-sbv="notes" title="メモ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></button>
+        <button data-sbv="mail" title="メール"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
+        <button data-sbv="calendar" title="カレンダー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></button>
+      </nav>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-view" id="sbv-tabs">
+          <div class="sb-head"><span>タブ</span><button class="sb-x" id="sb-tabs-x" title="パネルを閉じる">×</button></div>
+          <div class="sb-section">個人用</div>
+          <div class="sb-list" id="tabs">
+            <button class="tab active" data-tab="1">
+              <span class="fav" style="background:#4a72f5">F</span>
+              <span class="tab-title">スタートページ</span>
+              <span class="tab-close" title="閉じる">×</span>
+            </button>
+            <button class="tab" data-tab="2">
+              <span class="fav" style="background:#c94f3d">Q</span>
+              <span class="tab-title">Rails のデバッグ入門 - Qiita</span>
+              <span class="tab-close" title="閉じる">×</span>
+            </button>
+            <button class="tab" data-tab="3">
+              <span class="fav" style="background:#333">G</span>
+              <span class="tab-title">fafarin/ui · GitHub</span>
+              <span class="tab-close" title="閉じる">×</span>
+            </button>
+            <button class="tab" data-tab="4">
+              <span class="fav" style="background:#e33">▶</span>
+              <span class="tab-title">Lo-fi beats to study to - YouTube</span>
+              <span class="tab-close" title="閉じる">×</span>
+            </button>
+            <button class="tab" data-tab="5">
+              <span class="fav" style="background:#3aa76d">W</span>
+              <span class="tab-title">量子もつれ - Wikipedia</span>
+              <span class="tab-close" title="閉じる">×</span>
+            </button>
+          </div>
+          <div class="sb-section">iCloud</div>
+          <button class="sb-newtab" id="tab-new" title="新しいタブ">＋ 新しいタブ</button>
+        </div>
+
+        <div class="sb-view" id="sbv-downloads" hidden>
+          <div class="sb-head"><span>ダウンロード</span><button class="sb-x" id="sb-dl-x" title="閉じる">×</button></div>
+          <div class="dl-list" id="dl-list">
+            <div class="dl-item">
+              <div class="dl-name">solar-view_v5.mov</div>
+              <div class="dl-bar"><i style="width:64%"></i></div>
+              <div class="dl-sub">64% ・ あと 38 秒</div>
+            </div>
+            <div class="dl-item">
+              <div class="dl-name">Title_Studio_ampus.png</div>
+              <div class="dl-bar"><i style="width:100%"></i></div>
+              <div class="dl-sub">12.8 MB ・ 完了</div>
+            </div>
+            <div class="dl-item">
+              <div class="dl-name">installer-v2.4.1.exe</div>
+              <div class="dl-bar"><i style="width:100%"></i></div>
+              <div class="dl-sub">86.3 MB ・ 完了</div>
+            </div>
+            <div class="dl-detail">
+              <b>Order-v4.zip</b>
+              https://download.example.com/files/order-v4.zip<br>
+              2025/11/20(木) 20:18:40<br>
+              204.7 MB ・ 完了
+              <div class="dl-actions">
+                <button id="dl-share">共有</button>
+                <button id="dl-open">保存先フォルダを開く</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content" id="content">
+        <div class="safari-tabrow" id="safari-tabrow">
+          <button class="st-add" id="st-add" title="新しいタブ">＋</button>
+          <button class="st-pill active" id="st-pill">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
+            スタートページ
+          </button>
+        </div>
+        <iframe id="view" src="../start/index.html?ui=vivaldi" title="ページ表示"></iframe>
+      </main>
+    </div>
+
     <footer class="statusbar" id="statusbar">
       <div class="sb-left">
-        <span class="sb-shield" title="広告ブロッカー">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/>
-          </svg>
-        </span>
+        <span class="sb-shield"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/></svg></span>
         <span id="sb-blocked">ブロック 0</span>
       </div>
       <div class="sb-link" id="sb-link"></div>
       <div class="sb-right">
-        <button id="sb-mute" title="すべてのタブをミュート">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
-          </svg>
-        </button>
+        <button id="sb-mute" title="すべてのタブをミュート"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m17 9 4 6M21 9l-4 6"/></svg></button>
         <button id="sb-zoom-out" title="ズームアウト">−</button>
-        <span id="sb-zoom-label">100%</span>
+        <span id="sb-zoom-label">100 %</span>
         <button id="sb-zoom-in" title="ズームイン">＋</button>
+        <span id="sb-clock">00:00</span>
       </div>
     </footer>
-    <!-- メニュー（エンジン / テーマ共用） -->
+
     <div class="menu glass-strong" id="engine-menu" hidden></div>
     <div class="menu glass-strong" id="theme-menu" hidden></div>
-    <!-- HUD: ドラッグ移動可（第8章） -->
+
     <div class="hud glass-strong" id="hud" tabindex="0">
-      <div class="hud-handle" title="ドラッグで移動">⠿</div>
-      <div class="hud-body" id="hud-body">
-        <div class="hud-title">クイック操作</div>
+      <div class="hud-handle" title="ドラッグで移動">⠿ クイック操作</div>
+      <div class="hud-body">
         <button class="hud-btn" data-hud="reload">ページ再読み込み</button>
         <button class="hud-btn" data-hud="top">ページ先頭へ</button>
         <button class="hud-btn" data-hud="store">ストアを開く</button>
       </div>
     </div>
+
+    <div class="toast" id="toast" hidden></div>
   </div>
+
   <script src="motion.js"></script>
-  <script src="theme.js"></script>
   <script src="bridge.js"></script>
   <script src="shell.js"></script>
   <script src="tabs.js"></script>
