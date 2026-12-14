@@ -3,38 +3,58 @@
  *
  * - 多段 backdrop-filter（下地ぼかし + 彩度強調）
  * - エッジの鏡面ハイライト（inset box-shadow）
- * - テーマ変数は theme.json から Motion.applyTokens / theme.apply が注入
+ * - テーマ変数は theme.js が theme.json から注入
  */
 
 :root {
-  /* theme.json (safari26) の既定値。実行時は上書き */
+  /* theme.json (safari26) の既定値。実行時は theme.js が上書き */
   --glass-blur-base: 22px;
   --glass-blur-strong: 40px;
   --glass-saturate: 1.6;
-  --glass-tint: rgba(255, 255, 255, 0.55);
+  --glass-tint-light: rgba(255, 255, 255, 0.55);
   --glass-tint-dark: rgba(28, 30, 34, 0.55);
+  --text-light: #151617;
+  --text-dark: #f2f4f5;
+  --glass-tint: var(--glass-tint-light);
+  --text: var(--text-light);
+  --text-muted: #6e7477;
   --glass-edge: rgba(255, 255, 255, 0.55);
   --glass-edge-soft: rgba(255, 255, 255, 0.22);
   --radius-window: 14px;
   --radius-panel: 12px;
   --radius-inset: 10px;
   --accent: #216b91;
-  --text: #151617;
-  --text-muted: #6e7477;
   --motion-micro: 120ms;
   --motion-small: 200ms;
   --motion-medium: 320ms;
   --motion-large: 480ms;
 }
 
+/* ダークモード: theme.js が OS 設定に応じて html.dark / html.light を付与 */
+html.dark {
+  --glass-tint: var(--glass-tint-dark);
+  --text: var(--text-dark);
+  --text-muted: #9aa1a6;
+}
+
 html, body {
   margin: 0;
   height: 100%;
-  background: transparent;
-  font-family: "Segoe UI Variable", "Segoe UI", "Noto Sans JP", sans-serif;
+  /* シェル背面 = デスクトップ壁紙の代わり。theme.js が --desktop を注入 */
+  background: var(--desktop, linear-gradient(135deg, #74a8d8 0%, #9c7ad6 48%, #eda98c 100%)) fixed;
+  font-family: "Segoe UI Variable", "Segoe UI", "Noto Sans JP", "Noto Sans SC", sans-serif;
   color: var(--text);
   overflow: hidden;
   user-select: none;
+}
+
+/* author スタイルが hidden 属性を打ち消さないよう保証（メニュー / モーダル / 編集バー） */
+[hidden] { display: none !important; }
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 /* ---------- Liquid Glass 面材 ---------- */
@@ -64,7 +84,4 @@ html, body {
     inset 0 1px 2px rgba(0, 0, 0, 0.08),
     inset 0 -1px 0 var(--glass-edge);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root { --glass-tint: var(--glass-tint-dark); }
-}
+html.dark .glass-inset { background: rgba(255, 255, 255, 0.08); }
