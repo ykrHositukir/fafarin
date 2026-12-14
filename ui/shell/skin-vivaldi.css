@@ -1,0 +1,82 @@
+/* skin-vivaldi.css — Vivaldi 風スキン（参照画像準拠: 黒基調 + 紫アクセント）
+   参照実測: ストリップ28px / サイドバー176px / アドレス34px / ステータス26px */
+
+html[data-ui="vivaldi"] {
+  --accent: #7b5aff;
+  --fg: #e6e6ea;
+  --fg-dim: #8f8f97;
+  --bg: #1b1b1f;
+  --hover: rgba(255,255,255,.08);
+  --tab-active: rgba(123,90,255,.26);
+  --inset-bg: rgba(255,255,255,.06);
+  --addr-bg: #101014;
+  --addr-radius: 6px;
+  --clock-bg: #0c0c0f;
+  --cap-fg: #8f8f97;
+}
+
+html[data-ui="vivaldi"] body { background: #101013; }
+html[data-ui="vivaldi"] .window { background: #1b1b1f; }
+
+/* 上部: フル幅アドレスバー 34px */
+html[data-ui="vivaldi"] .chrome {
+  height: 34px; background: #131316;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+html[data-ui="vivaldi"] .icon-btn { color: #c9c9cf; }
+html[data-ui="vivaldi"] .icon-btn svg { width: 15px; height: 15px; }
+html[data-ui="vivaldi"] #url-input {
+  height: 24px; background: #101014; font-size: 11.5px; color: #cfcfd5;
+  padding-left: 10px;
+}
+html[data-ui="vivaldi"] .addr-clock { font-size: 11px; color: #e6e6ea; }
+html[data-ui="vivaldi"] .action-cluster .icon-btn { width: 26px; height: 26px; }
+
+/* ストリップ */
+html[data-ui="vivaldi"] .strip { background: #1b1b1f; border-right: 1px solid rgba(255,255,255,.04); }
+html[data-ui="vivaldi"] .strip { padding-top: 8px; }
+
+/* サイドバー（パネル） */
+html[data-ui="vivaldi"] .sidebar {
+  background: #202024; border-right: 1px solid rgba(255,255,255,.05);
+}
+html[data-ui="vivaldi"] .sb-head { color: #d6d6da; }
+
+/* コンテンツ領域 */
+html[data-ui="vivaldi"] .content { background: #101013; }
+
+/* ステータスバー */
+html[data-ui="vivaldi"] .statusbar {
+  background: #131316; border-top: 1px solid rgba(255,255,255,.05); color: #8f8f97;
+}
+html[data-ui="vivaldi"] .sb-shield { color: #7b5aff; display: inline-flex; }
+html[data-ui="vivaldi"] #sb-blocked { font-size: 10.5px; }
+
+/* メニュー・HUD */
+html[data-ui="vivaldi"] .menu, html[data-ui="vivaldi"] .hud {
+  background: rgba(26,26,31,.94);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.1);
+}
+html[data-ui="vivaldi"] .hud-handle { color: #8f8f97; }
+
+/* 上部タブ配置モード（切替時） */
+html[data-ui="vivaldi"] .window.layout-top .chrome-main { flex-direction: column; }
+html[data-ui="vivaldi"] .window.layout-top .strip { display: none; }
+html[data-ui="vivaldi"] .window.layout-top .sidebar {
+  width: 100%; height: 34px; flex-direction: row; align-items: center;
+  background: #131316; border-right: none; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+html[data-ui="vivaldi"] .window.layout-top .sb-view { flex-direction: row; align-items: center; }
+html[data-ui="vivaldi"] .window.layout-top .sb-head { display: none; }
+html[data-ui="vivaldi"] .window.layout-top .sb-filter { display: none; }
+html[data-ui="vivaldi"] .window.layout-top .sb-list {
+  display: flex; flex-direction: row; gap: 4px; overflow-x: auto; overflow-y: hidden;
+  flex: 0 1 auto; width: auto; padding: 0 6px;
+}
+html[data-ui="vivaldi"] .window.layout-top .tab {
+  flex: none; width: 160px; height: 24px; border-radius: 6px 6px 0 0;
+}
+html[data-ui="vivaldi"] .window.layout-top .tab.active { background: #1b1b1f; }
+html[data-ui="vivaldi"] .window.layout-top .sb-newtab { flex: none; margin: 0 6px; width: 26px; }
+html[data-ui="vivaldi"] .window.layout-top .dl-list { display: none; }
