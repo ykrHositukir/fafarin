@@ -6,19 +6,15 @@
 //! | fafarin://start/index.html | スタートページ（4 タブ + ウィジェット） |
 //! | fafarin://themes/{name}.theme.json | テーマ定義 |
 //!
-//! ui_bundle/ ディレクトリ（scripts/package-ui.ps1 が ui/ から生成）を
-//! ルートとして解決する。M2 で CefResourceHandler に接続。
+//! ui_bundle/ ディレクトリをルートとして解決する。M2 で CefResourceHandler に接続。
 
 use std::path::{Path, PathBuf};
 
 /// fafarin:// 内の仮想ルート
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SchemeRoute {
-    /// fafarin://shell/... → ui/shell/
     Shell,
-    /// fafarin://start/... → ui/start/
     Start,
-    /// fafarin://themes/... → ui/themes/
     Themes,
 }
 
