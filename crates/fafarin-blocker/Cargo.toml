@@ -1,0 +1,12 @@
+[package]
+name = "fafarin-blocker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "EasyList-compatible network filter engine (uBlock-grade ad blocker core)"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
