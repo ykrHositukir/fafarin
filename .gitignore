@@ -1,0 +1,23 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+Cargo.lock
+
+# CEF binary distribution (downloaded by scripts/fetch-cef.ps1)
+third_party/
+
+# UI build artifacts
+ui/dist/
+ui/node_modules/
+ui_bundle/
+
+# Installer output
+installer/output/
+*.exe
+*.msi
+
+# IDE
+.vscode/
+.idea/
+*.user
+.DS_Store
