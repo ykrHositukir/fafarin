@@ -48,7 +48,10 @@
       ],
       "search.defaultEngine": "google",
       "theme.list": ["safari26", "vivaldi", "original"],
-      "tabs.list": []
+      "tabs.list": [],
+      "blocker.stats": { blocked: 1337, trackers: 89, domains: 42 },
+      "weather.current": { temp: 18.4, description: "晴れ・風 3 m/s", city: "Tokyo" },
+      "extensions.installed": ["ad-blocker", "yt-auto-skip"]
     };
     return stubs[method] ?? null;
   }
