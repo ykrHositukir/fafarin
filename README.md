@@ -10,9 +10,10 @@
 |---|---|
 | レンダリング | CEF による Chromium 描画（Chrome 拡張互換） |
 | UI テーマ | **Safari 26 系 Liquid Glass** / **Vivaldi 風** / **完全オリジナル** の 3 種 + `theme.json` 宣言的カスタマイズ |
-| UI 切替 | 初回起動ウィザードで選択、設定から上タブ ⇄ サイドタブ切替 |
-| スタートページ | Home / メモ / Chrome拡張機能 / Fafarin拡張機能 の 4 タブ + 時計・スタートダイヤル・天気・付箋。ペンアイコンで編集モード、HUD はドラッグ移動可 |
-| 拡張機能 | Chrome 拡張 (MV3) 互換 + 独自 `fafarin.*` API（`.fext` = ZIP + Ed25519 署名）＋ 内蔵ストア |
+| UI 切替 | ツールバー ◑ で即時切替、⇄ で上タブ ⇄ サイドタブ切替 |
+| スタートページ | Home / メモ / Chrome拡張機能 / Fafarin拡張機能 の 4 タブ + 時計・天気・スタートダイヤル・付箋。ペンアイコンで編集モード、HUD はドラッグ移動可 |
+| Fafarin ストア | `fafarin://extensions/store.html`。カテゴリ/検索・詳細モーダル・インストール状態管理（.fext = ZIP + Ed25519 署名予定） |
+| 拡張機能 | Chrome 拡張 (MV3) 互換 + 独自 `fafarin.*` API |
 | 広告ブロック | EasyList 構文互換エンジン（`fafarin-blocker`、単体テスト込み） |
 | YouTube 広告スキップ | DOM 監視 + 通信遮断の併用 |
 | 検索 | 既定 Google、虫眼鏡アイコンから Bing / DuckDuckGo / Brave / Wikipedia / YouTube / Amazon / AI 検索へ切替 |
@@ -31,7 +32,7 @@ fafarin/
 │   ├── fafarin-blocker/     # EasyList 互換フィルタエンジン
 │   ├── fafarin-search/      # 検索エンジンレジストリ（既定 Google）
 │   └── fafarin-sync/        # Google 連携プロファイル同期
-├── ui/                      # WebUI（shell / start / themes）
+├── ui/                      # WebUI（shell / start / extensions / themes）
 ├── scripts/                 # fetch-cef.ps1 / package-ui.ps1 / build-windows.ps1
 └── installer/               # NSIS インストーラ (fafarin.nsi)
 ```
@@ -45,9 +46,27 @@ fafarin/
 cargo run --release -p fafarin-app
 
 # インストーラ作成（NSIS 3.x）
-./scripts/build-windows.ps1
-makensis installer/fafarin.nsi
+cd installer; makensis fafarin.nsi
 ```
+
+## インストーラ（自動ビルド）
+
+GitHub Actions が自動でビルドします（`.github/workflows/windows-installer.yml`）。
+
+- トリガー: `main` への push / `v*` タグ push / 手動実行（workflow_dispatch）
+- 流れ: `cargo test --workspace` → `cargo build --release` → `package-ui.ps1` → NSIS で `Fafarin-Setup-0.1.0.exe` 生成
+- 成果物: Actions の **Artifacts**。`v*` タグ push 時は **Releases** にも添付
+
+## UI をブラウザで試す（CEF 不要の開発モード）
+
+```powershell
+cd ui
+python -m http.server 8123
+# http://localhost:8123/shell/index.html
+#   ?ui=vivaldi / ?ui=original でテーマ指定
+```
+
+ツールバーの ◑ でテーマ切替、パズルアイコンで Fafarin ストア、スタートページの「Fafarin拡張機能」タブからもストアを開けます。
 
 ## ロードマップ
 
