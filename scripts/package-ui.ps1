@@ -18,8 +18,8 @@ Write-Host "== Fafarin: UI パッケージ $Src -> $Dst =="
 if (Test-Path $Dst) { Remove-Item -Recurse -Force $Dst }
 New-Item -ItemType Directory -Force -Path $Dst | Out-Null
 
-# shell / start / themes をそのままコピー
-foreach ($sub in @("shell", "start", "themes")) {
+# shell / start / extensions / themes をそのままコピー
+foreach ($sub in @("shell", "start", "extensions", "themes")) {
     $from = Join-Path $Src $sub
     if (Test-Path $from) {
         Copy-Item -Recurse -Force $from (Join-Path $Dst $sub)
@@ -30,7 +30,8 @@ foreach ($sub in @("shell", "start", "themes")) {
 Write-Host @"
 
 完了: $Dst
-  - fafarin://shell/index.html  -> $Dst/shell/index.html
-  - fafarin://start/index.html  -> $Dst/start/index.html
-  - fafarin://themes/*.json     -> $Dst/themes/
+  - fafarin://shell/index.html       -> $Dst/shell/index.html
+  - fafarin://start/index.html       -> $Dst/start/index.html
+  - fafarin://extensions/store.html  -> $Dst/extensions/store.html
+  - fafarin://themes/*.json          -> $Dst/themes/
 "@
