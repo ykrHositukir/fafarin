@@ -1,0 +1,83 @@
+<!-- fafarin://extensions/store.html — Fafarin 拡張機能ストア（設計書 第10章） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fafarin ストア</title>
+  <link rel="stylesheet" href="../shell/glass.css">
+  <link rel="stylesheet" href="store.css">
+</head>
+<body>
+  <div class="store-bg" aria-hidden="true"></div>
+
+  <header class="store-header glass">
+    <div class="store-brand">
+      <span class="brand-mark">F</span>
+      <div>
+        <h1>Fafarin ストア</h1>
+        <p class="brand-sub">.fext パッケージ / fafarin.* API / Ed25519 署名検証済み</p>
+      </div>
+    </div>
+    <div class="store-search glass-inset">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+      </svg>
+      <input id="store-search" type="text" placeholder="拡張機能を検索" spellcheck="false">
+    </div>
+  </header>
+
+  <nav class="store-cats" id="store-cats" aria-label="カテゴリ">
+    <button class="cat active" data-cat="all">すべて</button>
+    <button class="cat" data-cat="privacy">プライバシー</button>
+    <button class="cat" data-cat="video">動画</button>
+    <button class="cat" data-cat="productivity">生産性</button>
+    <button class="cat" data-cat="ui">UI</button>
+    <button class="cat" data-cat="ai">AI</button>
+    <button class="cat" data-cat="dev">開発者</button>
+  </nav>
+
+  <!-- 注目の拡張機能 -->
+  <section class="store-hero glass" id="store-hero">
+    <div class="hero-icon">🛡</div>
+    <div class="hero-body">
+      <span class="hero-badge">注目</span>
+      <h2>広告ブロック Pro</h2>
+      <p>EasyList 互換エンジンを内蔵。ページを壊さない要素消しと、YouTube 広告の通信遮断を両立。</p>
+    </div>
+    <button class="install-btn" data-id="ad-blocker-pro">インストール</button>
+  </section>
+
+  <main class="store-grid" id="store-grid"></main>
+  <p class="store-empty" id="store-empty" hidden>該当する拡張機能がありません</p>
+
+  <!-- 詳細モーダル -->
+  <div class="modal-mask" id="modal-mask" hidden>
+    <div class="modal glass-strong" id="modal">
+      <button class="modal-close" id="modal-close">×</button>
+      <div class="modal-head">
+        <div class="ext-icon" id="modal-icon">?</div>
+        <div>
+          <h3 id="modal-name"></h3>
+          <p class="ext-dev" id="modal-dev"></p>
+        </div>
+      </div>
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="modal-perms">
+        <h4>要求する権限（fafarin_permissions）</h4>
+        <ul id="modal-perms"></ul>
+      </div>
+      <div class="modal-foot">
+        <span class="ext-rating" id="modal-rating"></span>
+        <button class="install-btn" id="modal-install">インストール</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shell/motion.js"></script>
+  <script src="../shell/theme.js"></script>
+  <script src="../shell/bridge.js"></script>
+  <script src="catalog.js"></script>
+  <script src="store.js"></script>
+</body>
+</html>
