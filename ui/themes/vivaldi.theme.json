@@ -18,6 +18,7 @@
     "backgrounds": {
       "start": "linear-gradient(135deg,#e8dfe4,#dfe3ea)",
       "global": "#e8e9ea",
+      "desktop": "linear-gradient(135deg,#aeb9c4 0%,#d3d8dd 60%,#c9cfd6 100%)",
       "startBlur": 8,
       "globalBlur": 0,
       "tabStackColors": ["#ef3957", "#2e7dd1", "#3aa76d", "#d18f2e", "#8e5bd1"]

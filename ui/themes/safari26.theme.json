@@ -18,6 +18,7 @@
     "backgrounds": {
       "start": "linear-gradient(135deg,#cfe3ef,#e8f1f7 60%,#f6f9fb)",
       "global": "#f0f1f2",
+      "desktop": "linear-gradient(135deg,#74a8d8 0%,#9c7ad6 48%,#eda98c 100%)",
       "startBlur": 0,
       "globalBlur": 0
     }
