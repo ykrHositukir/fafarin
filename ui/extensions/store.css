@@ -1,0 +1,180 @@
+/*
+ * store.css — Fafarin 拡張機能ストア（Liquid Glass 素材は shell/glass.css を再利用）
+ */
+
+html, body { color: var(--text, #151617); min-height: 100%; }
+
+.store-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(150deg, #d8e6f2, #e9e2f0 55%, #f3e9dd);
+}
+
+.store-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 24px 14px;
+  padding: 16px 20px;
+  border-radius: calc(var(--radius-panel, 12px) + 6px);
+}
+.store-brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: var(--accent, #216b91);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+.store-header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--text-muted, #6e7477); }
+
+.store-search {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 300px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--text-muted, #6e7477);
+}
+.store-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: var(--text, #151617);
+}
+
+.store-cats {
+  display: flex;
+  gap: 8px;
+  padding: 0 28px 8px;
+  flex-wrap: wrap;
+}
+.cat {
+  border: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--text, #151617);
+  transition: background var(--motion-small, 200ms) ease-out;
+}
+.cat:hover { background: rgba(255, 255, 255, 0.55); }
+.cat.active { background: var(--accent, #216b91); color: #fff; }
+
+/* 注目バナー */
+.store-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 8px 24px 18px;
+  padding: 18px 22px;
+  border-radius: var(--radius-panel, 12px);
+}
+.hero-icon {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  font-size: 30px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2f9e6e, #216b91);
+  color: #fff;
+}
+.hero-body h2 { margin: 2px 0 4px; font-size: 17px; }
+.hero-body p { margin: 0; font-size: 13px; color: var(--text-muted, #6e7477); }
+.hero-badge {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent, #216b91);
+  color: #fff;
+}
+
+/* カードグリッド */
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  padding: 0 24px 40px;
+}
+.ext-card {
+  padding: 16px;
+  border-radius: var(--radius-panel, 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform var(--motion-small, 200ms) ease-out;
+}
+.ext-card:hover { transform: translateY(-3px); }
+.ext-card .row-top { display: flex; align-items: center; gap: 10px; }
+.ext-icon {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  font-size: 22px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.ext-card h3 { margin: 0; font-size: 14px; }
+.ext-dev { margin: 0; font-size: 11px; color: var(--text-muted, #6e7477); }
+.ext-desc { margin: 0; font-size: 12.5px; color: var(--text-muted, #6e7477); flex: 1; }
+.ext-rating { font-size: 12px; color: #c99a2e; }
+.ext-foot { display: flex; align-items: center; justify-content: space-between; }
+
+.install-btn {
+  border: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: var(--accent, #216b91);
+  color: #fff;
+  transition: transform var(--motion-micro, 120ms) ease-out;
+}
+.install-btn:hover { filter: brightness(1.08); }
+.install-btn.done { background: rgba(120, 130, 140, 0.35); color: var(--text, #151617); }
+.install-btn.busy { opacity: 0.7; }
+.store-empty { padding: 24px; text-align: center; color: var(--text-muted, #6e7477); font-size: 13px; }
+
+/* 詳細モーダル */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 30, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+}
+.modal {
+  width: min(520px, 92vw);
+  border-radius: var(--radius-panel, 12px);
+  padding: 22px 24px;
+  position: relative;
+}
+.modal-close {
+  position: absolute;
+  top: 12px; right: 14px;
+  width: 30px; height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  font-size: 16px;
+  color: var(--text, #151617);
+}
+.modal-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.modal-head h3 { margin: 0; font-size: 17px; }
+.modal-desc { font-size: 13px; line-height: 1.7; }
+.modal-perms h4 { font-size: 12px; color: var(--text-muted, #6e7477); margin: 14px 0 6px; }
+.modal-perms ul { margin: 0; padding-left: 18px; font-size: 12.5px; }
+.modal-perms li { margin: 3px 0; }
+.modal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+
+/* ダークモード: 背景を暗く落とし、文字は glass.css の html.dark 変数を使う */
+html.dark .store-bg { filter: brightness(0.4) saturate(0.85); }
+html.dark .ext-icon, html.dark .install-btn.done { background: rgba(255, 255, 255, 0.12); }
