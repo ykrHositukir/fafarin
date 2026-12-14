@@ -1,151 +1,130 @@
-/*
- * store.js — ストア配線（検索 / カテゴリ / 詳細モーダル / インストール）
- * カタログは catalog.js、本番では fafarin.extensions.* RPC に接続。
- */
+/* store.js — ストア描画 / 検索 / カテゴリ絞り込み / インストール状態 */
 
 (function () {
   "use strict";
 
-  const $ = (sel) => document.querySelector(sel);
-  const CATALOG = window.STORE_CATALOG || [];
-  const PROD = location.protocol === "fafarin:";
+  const CATALOG = window.FAFARIN_CATALOG || [];
+  const checkSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#1a73e8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+  const starSvg = `<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 20.6l1.5-6.5L2.6 9.6l6.6-.6L12 3l2.8 6 6.6.6-5.1 4.5 1.5 6.5z"/></svg>`;
 
-  const LS_INSTALLED = "fafarin.storeInstalled";
-  const installed = new Set(JSON.parse(localStorage.getItem(LS_INSTALLED) || "[]"));
-  let filter = { cat: "all", q: "" };
+  let cat = "all";
+  let query = "";
+  const installed = new Set(JSON.parse(localStorage.getItem("fafarin.store.installed") || "[]"));
 
-  /** テキストを HTML エスケープ（<all_urls> 等がタグ扱いされるのを防ぐ） */
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
+  // ブリッジ（内蔵拡張のインストール済み通知）
+  window.fafarin?.invoke?.("extensions.installed").then((ids) => {
+    if (Array.isArray(ids)) ids.forEach((i) => installed.add(i));
+    render();
+  }).catch(() => {});
+
+  function cardHtml(ext) {
+    const isInstalled = installed.has(ext.id);
+    return `
+      <span class="card-ico" style="background:${ext.color}">${ext.glyph}</span>
+      <div class="card-name">${ext.name}
+        ${ext.verified ? checkSvg : ""}
+        ${ext.dev === "Fafarin Labs" ? '<span class="card-badge">内蔵</span>' : ""}
+      </div>
+      <div class="card-dev">${ext.dev}</div>
+      <div class="card-meta">
+        <span class="star">${starSvg}${ext.rating}</span>
+        <span>(${ext.reviews.toLocaleString("ja-JP")})</span>
+        <span>・</span><span>ユーザー ${ext.users}</span>
+      </div>
+      <p class="card-desc">${ext.desc}</p>
+      <button class="card-btn ${isInstalled ? "done" : ""}" data-id="${ext.id}">
+        ${isInstalled ? "インストール済み" : "インストール"}
+      </button>
+      <div class="card-note">バージョン ${ext.version} ・ 更新日 ${ext.updated}</div>`;
   }
 
-  // ---- テーマ適用（shell と共通） ----
-  window.FafarinTheme?.init();
-
-  function visible() {
-    return CATALOG.filter((e) =>
-      (filter.cat === "all" || e.cat === filter.cat) &&
-      (!filter.q || (e.name + e.desc).toLowerCase().includes(filter.q.toLowerCase())));
-  }
-
-  function stars(r) {
-    return "★".repeat(Math.round(r)) + "☆".repeat(5 - Math.round(r));
-  }
-
-  function installBtn(ext) {
-    if (installed.has(ext.id)) {
-      return `<button class="install-btn done" data-id="${esc(ext.id)}">追加済み</button>`;
-    }
-    return `<button class="install-btn" data-id="${esc(ext.id)}">インストール</button>`;
+  function makeCard(ext) {
+    const el = document.createElement("article");
+    el.className = "card";
+    el.dataset.name = ext.name.toLowerCase();
+    el.dataset.dev = ext.dev.toLowerCase();
+    el.innerHTML = cardHtml(ext);
+    el.querySelector(".card-btn").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      if (btn.classList.contains("done")) {
+        btn.textContent = "アンインストール";
+        window.toast?.(`${ext.name} を削除しますか（デモでは未対応）`);
+        return;
+      }
+      btn.textContent = "インストール中…";
+      setTimeout(() => {
+        installed.add(ext.id);
+        localStorage.setItem("fafarin.store.installed",
+          JSON.stringify([...installed]));
+        btn.textContent = "インストール済み";
+        btn.classList.add("done");
+        window.toast?.(`${ext.name} をインストールしました`);
+      }, 700);
+    });
+    return el;
   }
 
   function render() {
-    const grid = $("#store-grid");
-    grid.innerHTML = "";
-    const list = visible();
-    $("#store-empty").hidden = list.length > 0;
-    for (const ext of list) {
-      const card = document.createElement("article");
-      card.className = "ext-card glass";
-      card.innerHTML = `
-        <div class="row-top">
-          <div class="ext-icon">${esc(ext.icon)}</div>
-          <div><h3>${esc(ext.name)}</h3><p class="ext-dev">${esc(ext.dev)}</p></div>
-        </div>
-        <p class="ext-desc">${esc(ext.desc)}</p>
-        <div class="ext-foot">
-          <span class="ext-rating">${stars(ext.rating)} ${ext.rating}</span>
-          ${installBtn(ext)}
-        </div>`;
-      card.addEventListener("click", (e) => {
-        if (e.target.closest(".install-btn")) return;
-        openModal(ext);
-      });
-      grid.appendChild(card);
+    const g1 = document.getElementById("cws-grid");
+    const g2 = document.getElementById("cws-grid2");
+    g1.innerHTML = "";
+    g2.innerHTML = "";
+    const q = query.trim().toLowerCase();
+    const visible = CATALOG.filter((ext) => {
+      const okCat = cat === "all"
+        || (cat === "featured" && ext.featured)
+        || (ext.cat || []).includes(cat);
+      const okQ = !q
+        || ext.name.toLowerCase().includes(q)
+        || ext.dev.toLowerCase().includes(q)
+        || ext.desc.includes(q);
+      return okCat && okQ;
+    });
+    const featured = visible.filter((e) => e.featured);
+    const rest = visible.filter((e) => !e.featured);
+    featured.forEach((e) => g1.appendChild(makeCard(e)));
+    rest.forEach((e) => g2.appendChild(makeCard(e)));
+    if (!visible.length) {
+      const p = document.createElement("p");
+      p.className = "cws-empty";
+      p.textContent = "該当する拡張機能が見つかりませんでした。キーワードを変えてお試しください。";
+      g1.appendChild(p);
     }
   }
 
-  // ---- インストール（進捗 → 完了。本番は .fext 取得 + Ed25519 署名検証） ----
-  async function install(id, btn) {
-    const ext = CATALOG.find((e) => e.id === id);
-    if (installed.has(id) || !ext || btn.classList.contains("busy")) return;
-    btn.classList.add("busy");
-    if (PROD) {
-      try { await window.fafarin.invoke("extensions.install", { id }); }
-      catch (e) { btn.classList.remove("busy"); return; }
-    } else {
-      await new Promise((r) => setTimeout(r, 700));
-    }
-    installed.add(id);
-    localStorage.setItem(LS_INSTALLED, JSON.stringify([...installed]));
-    btn.classList.remove("busy");
-    btn.classList.add("done");
-    btn.textContent = "追加済み";
-    window.Motion?.medium(btn, [{ transform: "scale(0.9)" }, { transform: "scale(1)" }]);
-  }
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest(".install-btn");
-    if (btn) install(btn.dataset.id, btn);
+  // チップ絞り込み
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      cat = chip.dataset.cat;
+      render();
+    });
   });
 
-  // ---- 詳細モーダル ----
-  let modalExt = null;
-  function openModal(ext) {
-    modalExt = ext;
-    $("#modal-icon").textContent = ext.icon;
-    $("#modal-name").textContent = ext.name;
-    $("#modal-dev").textContent = `${ext.dev} ・ ${stars(ext.rating)} ${ext.rating}`;
-    $("#modal-desc").textContent = ext.desc;
-    const permList = $("#modal-perms");
-    permList.innerHTML = "";
-    for (const p of ext.perms) {
-      const li = document.createElement("li");
-      li.textContent = p;
-      permList.appendChild(li);
-    }
-    const ib = $("#modal-install");
-    ib.className = "install-btn";
-    ib.dataset.id = ext.id;
-    ib.textContent = installed.has(ext.id) ? "追加済み" : "インストール";
-    if (installed.has(ext.id)) ib.classList.add("done");
-    $("#modal-mask").hidden = false;
-    window.Motion?.medium($("#modal"), [
-      { opacity: 0, transform: "translateY(14px) scale(0.96)" },
-      { opacity: 1, transform: "translateY(0) scale(1)" }
-    ]);
-  }
-  function closeModal() { $("#modal-mask").hidden = true; }
-  $("#modal-close").addEventListener("click", closeModal);
-  $("#modal-mask").addEventListener("click", (e) => {
-    if (e.target === $("#modal-mask")) closeModal();
-  });
-  $("#modal-install").addEventListener("click", () => {
-    if (modalExt) install(modalExt.id, $("#modal-install"));
-  });
-
-  // ---- 検索 / カテゴリ ----
-  $("#store-search").addEventListener("input", (e) => {
-    filter.q = e.target.value.trim();
-    render();
-  });
-  $("#store-cats").addEventListener("click", (e) => {
-    const b = e.target.closest(".cat");
-    if (!b) return;
-    document.querySelectorAll(".cat").forEach((c) => c.classList.remove("active"));
-    b.classList.add("active");
-    filter.cat = b.dataset.cat;
-    window.Motion?.micro($("#store-grid"), [{ opacity: 0.4 }, { opacity: 1 }]);
+  // 検索
+  document.getElementById("cws-q").addEventListener("input", (e) => {
+    query = e.target.value;
     render();
   });
 
-  // ---- 押下フィードバック ----
-  document.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("button");
-    if (b) window.Motion?.micro(b, [{ transform: "scale(0.94)" }, { transform: "scale(1)" }]);
-  }, true);
+  // レール（デモ: 見た目のみ）
+  document.querySelectorAll(".rail-item").forEach((r) => {
+    r.addEventListener("click", () => {
+      document.querySelectorAll(".rail-item").forEach((x) => x.classList.remove("on"));
+      r.classList.add("on");
+    });
+  });
+  document.getElementById("cws-gear").addEventListener("click", () =>
+    window.toast?.("ストア設定（デモ）"));
+  document.getElementById("cws-reviews").addEventListener("click", (e) => {
+    e.preventDefault();
+    window.toast?.("インストールした拡張機能にレビューを書けます");
+  });
+  document.getElementById("cws-dev").addEventListener("click", (e) => {
+    e.preventDefault();
+    window.toast?.("開発者向けガイド（デモ）");
+  });
 
   render();
 })();
