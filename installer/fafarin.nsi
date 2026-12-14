@@ -1,11 +1,13 @@
 ; 
 ; fafarin.nsi — Fafarin Browser インストーラ（NSIS 3.x / 設計書 第14章）
 ;
-; ビルド: makensis installer/fafarin.nsi
+; ビルド: cd installer && makensis fafarin.nsi
+;         （相対パス ..\target ..\ui_bundle は installer/ 基準で解決）
 ; 出力:   installer/output/Fafarin-Setup-<version>.exe
 ;
 
 !include "MUI2.nsh"
+Unicode true
 
 !define APP_NAME      "Fafarin"
 !define APP_VERSION   "0.1.0"
@@ -21,6 +23,8 @@ RequestExecutionLevel user
 
 !define MUI_LANGDLL_ALL_LANGUAGES
 !define MUI_ABORTWARNING
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
+!define MUI_FINISHPAGE_RUN_TEXT "Fafarin を起動"
 
 ; 日本語 UI
 !insertmacro MUI_PAGE_WELCOME
