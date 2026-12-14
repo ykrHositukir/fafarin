@@ -46,7 +46,9 @@ Section "Install"
   File /oname=${APP_EXE} ..\target\release\${APP_EXE}
 
   ; UI バンドル（scripts/package-ui.ps1 の成果物）
-  File /r /oname=ui_bundle\ ..\ui_bundle\*
+  ; ※ File /r と /oname=dir\ は併用不可のため、SetOutPath で出力先を切り替える
+  SetOutPath "$INSTDIR\ui_bundle"
+  File /r ..\ui_bundle\*
 
   ; レジストリ
   WriteRegStr HKCU "Software\${APP_NAME}" "InstallDir" "$INSTDIR"
