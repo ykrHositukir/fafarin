@@ -1,25 +1,25 @@
-//! Fafarin ブラウザ アプリケーション本体（設計書 第2章・第14章）
+//! Fafarin ブラウザ アプリ本体（設計書 第2章・第14章）
 //!
 //! 起動シーケンス:
 //!   1. tracing 初期化
-//!   2. 設定読込（%APPDATA%/fafarin/settings.json、無ければ既定値）
-//!   3. CEF 初期化 + メインウィンドウ生成（fafarin-cef::run）
-//!   4. fafarin://shell をロードして UI を表示
+//!   2. 設定読込（%APPDATA%/fafarin/settings.json）
+//!   3. CEF 初期化 + メインウィンドウ（fafarin-cef::run）
+//!   4. fafarin://shell をロードして UI 表示
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// ユーザー設定（初回起動ウィザードで UI 種別を選択: 設計書 第1章）
+/// ユーザー設定（初回起動ウィザードで UI 種別を選択: 第1章）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
     /// "safari26" | "vivaldi" | "original"
     pub ui_theme: String,
-    /// 上タブ / サイドタブ（設定画面から切替可能）
+    /// 上タブ / サイドタブ（設定から切替可）
     pub tabs_on_side: bool,
     /// 既定検索エンジン（既定: Google）
     pub default_search_engine: String,
-    /// スタート背景 / 全体背景を独立設定（設計書 第8章）
+    /// スタート背景 / 全体背景を独立設定（第8章）
     pub start_background: Option<String>,
     pub global_background: Option<String>,
 }
@@ -36,7 +36,7 @@ impl Default for Settings {
     }
 }
 
-/// 設定ファイルの読み込み。存在しなければ既定値を返す。
+/// 設定読込。無ければ既定値。
 pub fn load_settings(data_dir: &std::path::Path) -> Result<Settings> {
     let path = data_dir.join("settings.json");
     if path.exists() {
@@ -70,17 +70,16 @@ fn main() -> Result<()> {
         ui_bundle_dir: PathBuf::from("ui_bundle"),
         start_url: "fafarin://shell/index.html".into(),
     };
-
     fafarin_cef::run(config)
 }
 
-/// %APPDATA%/fafarin（Windows）/ ~/.local/share/fafarin（それ以外・開発用）
+/// %APPDATA%/fafarin（Windows）／ ~/.local/share/fafarin（開発用）
 fn dirs_data_dir() -> Result<PathBuf> {
     if let Some(appdata) = std::env::var_os("APPDATA") {
         return Ok(PathBuf::from(appdata).join("fafarin"));
     }
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
-        .context("APPDATA も HOME も設定されていません")?;
+        .context("APPDATA も HOME も未設定です")?;
     Ok(home.join(".local/share/fafarin"))
 }
