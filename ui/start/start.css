@@ -1,25 +1,14 @@
 /*
  * start.css — スタートページ（設計書 第8章）
- * Liquid Glass 素材は shell/glass.css と同一トークン体系。
+ * Liquid Glass 素材は shell/glass.css を読み込み、テーマ変数は theme.js が注入。
  */
-
-:root {
-  --glass-tint: rgba(255, 255, 255, 0.55);
-  --glass-tint-dark: rgba(28, 30, 34, 0.55);
-  --glass-edge: rgba(255, 255, 255, 0.55);
-  --glass-edge-soft: rgba(255, 255, 255, 0.22);
-  --radius-panel: 12px;
-  --radius-inset: 10px;
-  --accent: #216b91;
-  --text: #151617;
-  --text-muted: #6e7477;
-}
 
 html, body {
   margin: 0;
   min-height: 100%;
-  font-family: "Segoe UI Variable", "Segoe UI", "Noto Sans JP", sans-serif;
-  color: var(--text);
+  color: var(--text, #151617);
+  /* glass.css のデスクトップ壁紙を無効化し、.start-bg（起始背景）を見せる */
+  background: transparent;
 }
 
 /* スタート背景（全体背景とは独立。blur はテーマで指定可） */
@@ -30,25 +19,9 @@ html, body {
   background-size: cover;
   background-position: center;
   z-index: -1;
+  transition: filter 480ms ease;
 }
 .start-bg.blurred { filter: blur(24px) saturate(1.2); transform: scale(1.04); }
-
-.glass {
-  background: var(--glass-tint);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-edge-soft);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-    0 8px 24px rgba(0, 0, 0, 0.18);
-  border-radius: var(--radius-panel);
-}
-.glass-strong {
-  background: color-mix(in srgb, var(--glass-tint) 80%, white 20%);
-  backdrop-filter: blur(40px) saturate(1.6);
-  border: 1px solid var(--glass-edge-soft);
-  border-radius: var(--radius-panel);
-}
 
 .start-header {
   display: flex;
@@ -61,15 +34,18 @@ html, body {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
+  border-radius: calc(var(--radius-panel, 12px) + 6px);
 }
 .start-tab {
   border: none;
   background: transparent;
   padding: 8px 16px;
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-inset, 10px);
   font-size: 13px;
-  color: var(--text);
+  color: var(--text, #151617);
+  transition: background var(--motion-small, 200ms) ease-out;
 }
+.start-tab:hover { background: rgba(255, 255, 255, 0.3); }
 .start-tab.active { background: rgba(255, 255, 255, 0.5); }
 
 .edit-toggle {
@@ -78,9 +54,9 @@ html, body {
   border-radius: 50%;
   border: none;
   font-size: 17px;
-  color: var(--text);
+  color: var(--text, #151617);
 }
-body.editing .edit-toggle { background: var(--accent); color: #fff; }
+body.editing .edit-toggle { background: var(--accent, #216b91); color: #fff; }
 
 .start-main { padding: 28px 24px 48px; }
 .panel { display: none; }
@@ -91,22 +67,24 @@ body.editing .edit-toggle { background: var(--accent); color: #fff; }
   display: inline-block;
   padding: 18px 28px;
   text-align: center;
+  border-radius: var(--radius-panel, 12px);
 }
 .clock-time { font-size: 44px; font-weight: 300; letter-spacing: 2px; }
-.clock-date { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.clock-date { font-size: 13px; color: var(--text-muted, #6e7477); margin-top: 4px; }
 
 /* 天気ウィジェット */
 .weather {
   display: inline-block;
   padding: 18px 24px;
   margin-left: 16px;
+  border-radius: var(--radius-panel, 12px);
 }
 .weather-temp { font-size: 30px; font-weight: 400; }
-.weather-desc { font-size: 12px; color: var(--text-muted); }
+.weather-desc { font-size: 12px; color: var(--text-muted, #6e7477); }
 
 /* スタートダイヤル */
-.dial { display: inline-block; padding: 20px 24px; margin-top: 24px; }
-.dial-title { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+.dial { display: inline-block; padding: 20px 24px; margin-top: 24px; border-radius: var(--radius-panel, 12px); }
+.dial-title { font-size: 13px; color: var(--text-muted, #6e7477); margin-bottom: 12px; }
 .dial-grid {
   display: grid;
   grid-template-columns: repeat(4, 84px);
@@ -114,14 +92,15 @@ body.editing .edit-toggle { background: var(--accent); color: #fff; }
 }
 .dial-item {
   width: 84px; height: 84px;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-panel, 12px);
   border: none;
   background: rgba(255, 255, 255, 0.4);
   font-size: 24px;
-  color: var(--text);
+  color: var(--text, #151617);
+  transition: background var(--motion-micro, 120ms) ease-out, transform var(--motion-micro, 120ms) ease-out;
 }
-.dial-item:hover { background: rgba(255, 255, 255, 0.65); }
-.dial-add { color: var(--text-muted); }
+.dial-item:hover { background: rgba(255, 255, 255, 0.65); transform: translateY(-2px); }
+.dial-add { color: var(--text-muted, #6e7477); }
 
 /* メモ（付箋） */
 .sticky {
@@ -133,16 +112,19 @@ body.editing .edit-toggle { background: var(--accent); color: #fff; }
   outline: none;
   user-select: text;
   background: rgba(255, 244, 179, 0.75);
+  border-radius: var(--radius-panel, 12px);
+  vertical-align: top;
 }
 .sticky-add {
   margin-left: 12px;
   padding: 10px 16px;
   border: none;
   font-size: 13px;
+  border-radius: var(--radius-inset, 10px);
 }
 
 /* 拡張機能パネル */
-.panel-hint { font-size: 13px; color: var(--text-muted); }
+.panel-hint { font-size: 13px; color: var(--text-muted, #6e7477); }
 .ext-list { display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
 .ext-item {
   display: flex;
@@ -150,14 +132,29 @@ body.editing .edit-toggle { background: var(--accent); color: #fff; }
   gap: 16px;
   padding: 14px 16px;
   font-size: 13px;
+  border-radius: var(--radius-panel, 12px);
 }
-.ext-item span { color: var(--text-muted); }
+.ext-item span { color: var(--text-muted, #6e7477); }
 
-/* 編集モード */
-body.editing [data-widget] {
-  outline: 2px dashed var(--accent);
-  outline-offset: 4px;
+/* Fafarin ストア埋め込み（Fafarin拡張機能タブ） */
+.store-frame {
+  height: calc(100vh - 150px);
+  border-radius: var(--radius-panel, 12px);
+  overflow: hidden;
 }
+.store-frame iframe { width: 100%; height: 100%; border: none; }
+
+/* 編集モード: ウィジェットはふわふわ揺れて移動可能を示す */
+body.editing [data-widget] {
+  outline: 2px dashed var(--accent, #216b91);
+  outline-offset: 4px;
+  animation: widget-wiggle 1.6s ease-in-out infinite;
+}
+@keyframes widget-wiggle {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50% { transform: rotate(0.6deg); }
+}
+
 .edit-bar {
   position: fixed;
   bottom: 24px;
@@ -166,19 +163,18 @@ body.editing [data-widget] {
   display: flex;
   gap: 6px;
   padding: 8px 12px;
+  border-radius: calc(var(--radius-panel, 12px) + 6px);
 }
 .edit-bar button {
   border: none;
   background: transparent;
   padding: 8px 14px;
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-inset, 10px);
   font-size: 13px;
-  color: var(--text);
+  color: var(--text, #151617);
 }
 .edit-bar button:hover { background: rgba(255, 255, 255, 0.4); }
-.edit-bar .edit-done { color: var(--accent); font-weight: 600; }
+.edit-bar .edit-done { color: var(--accent, #216b91); font-weight: 600; }
 
-@media (prefers-color-scheme: dark) {
-  :root { --glass-tint: var(--glass-tint-dark); --text: #f2f4f5; }
-  .start-bg { background: linear-gradient(135deg, #1c2530, #232f3d 60%, #2a3542); }
-}
+/* ダークモード: 起始背景を暗く落とし、文字は glass.css の html.dark 変数を使う */
+html.dark .start-bg { filter: brightness(0.35) saturate(0.85); }
