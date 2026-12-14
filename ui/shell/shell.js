@@ -56,5 +56,54 @@
     }
   });
 
-  // ---- URL バー: Enter で遷移（bridge 経由。Rust 側が classify する） ----
-  urlInput.addEventListener("keydown
+  // ---- URL バー: Enter で遷移（Rust 側 fafarin_search::classify_input と同じ規則） ----
+  urlInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const input = urlInput.value.trim();
+    if (!input) return;
+    window.fafarin.invoke("tabs.navigate", { input });
+  });
+
+  // ---- タブ切替 ----
+  const tabs = document.querySelectorAll(".tab");
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      window.Motion.medium(tab, [
+        { transform: "scale(0.97)" },
+        { transform: "scale(1)" }
+      ]);
+    });
+  });
+
+  $("#tab-new").addEventListener("click", () =>
+    window.fafarin.invoke("tabs.new", {})
+  );
+
+  // ---- 戻る / 進む / 再読み込み ----
+  $("#btn-back").addEventListener("click", () => window.fafarin.invoke("nav.back"));
+  $("#btn-forward").addEventListener("click", () => window.fafarin.invoke("nav.forward"));
+  $("#btn-reload").addEventListener("click", () => window.fafarin.invoke("nav.reload"));
+
+  // ---- HUD ドラッグ移動（設計書 第8章: HUD 位置はドラッグで変更可） ----
+  const hud = $("#hud");
+  const handle = hud.querySelector(".hud-handle");
+  let dragging = null;
+
+  handle.addEventListener("pointerdown", (e) => {
+    const rect = hud.getBoundingClientRect();
+    dragging = {
+      dx: e.clientX - rect.left,
+      dy: e.clientY - rect.top
+    };
+    handle.setPointerCapture(e.pointerId);
+    handle.style.cursor = "grabbing";
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    hud.style.left = `${e.clientX - dragging.dx}px`;
+    hud.style.top = `${e.clientY - dragging.dy}px`;
+    hud.style.right = "auto";
+  });
+  handle.addEventListener("pointerup
