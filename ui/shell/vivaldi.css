@@ -1,0 +1,201 @@
+/* vivaldi.css — Vivaldi 完全再現（ダーク基調 + 紫アクセント）
+   実測: トップバー 34px / タブバー 176px（左端） / パネルストリップ 34px / パネル 280px / ステータスバー 26px */
+
+html[data-ui="vivaldi"] { --accent: #7b5aff; }
+html[data-ui="original"] { --accent: #2fbfa8; }
+
+body { background: #131316; }
+.window { height: 100%; display: flex; flex-direction: column; background: #1b1b1f; }
+
+/* ── トップバー 34px ── */
+.topbar {
+  flex: none; height: 34px; z-index: 30;
+  display: flex; align-items: center; gap: 1px; padding: 0 0 0 1px;
+  background: #141418;
+  border-bottom: 1px solid #0b0b0d;
+}
+.vlogo {
+  flex: none; width: 34px; height: 34px; color: #d4d4dc;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.vlogo:hover { background: rgba(255, 255, 255, .07); }
+.vlogo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.tbtn {
+  flex: none; width: 28px; height: 28px; border-radius: 4px; margin: 0 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #c4c4cc;
+}
+.tbtn:hover { background: rgba(255, 255, 255, .09); color: #efeff4; }
+.tbtn:disabled { opacity: .3; pointer-events: none; }
+.tbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* アドレス欄（暗めのピル） */
+.addr {
+  flex: 1; min-width: 0; height: 24px; margin: 0 4px;
+  display: flex; align-items: center; padding: 0 12px;
+  background: #0e0e11; border: 1px solid #26262c;
+  border-radius: 13px;
+}
+.addr:focus-within { border-color: var(--accent); }
+.addr input {
+  flex: 1; min-width: 0;
+  color: #d6d6de; font-size: 12.5px;
+  user-select: text; -webkit-user-select: text;
+}
+.addr input::placeholder { color: #71717a; }
+
+.profile {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; margin: 0 8px 0 4px;
+  background: #2c2c34; color: #c4c4cc;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.profile:hover { background: #35353e; }
+.profile svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+
+/* Windows キャプション */
+.caption { margin-left: auto; display: flex; }
+.cap {
+  width: 44px; height: 34px; color: #9a9aa4;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cap svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.cap:hover { background: rgba(255, 255, 255, .09); color: #e8e8ee; }
+.cap.close:hover { background: #e81123; color: #fff; }
+
+/* ── 本体: タブバー（左端） / パネル / コンテンツ ── */
+.body { flex: 1; display: flex; min-height: 0; }
+.content { flex: 1; min-width: 0; display: flex; background: #101014; }
+
+.tabbar {
+  flex: none; width: 176px; display: flex; flex-direction: column;
+  background: #141418; border-right: 1px solid #0b0b0d;
+}
+.tablist { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 5px 4px; }
+.tab {
+  display: flex; align-items: center; gap: 8px; height: 28px;
+  padding: 0 5px 0 8px; border-radius: 5px; margin-bottom: 1px;
+  color: #c2c2cb; font-size: 12px; text-align: left;
+}
+.tab:hover { background: rgba(255, 255, 255, .06); }
+.tab.active { background: rgba(123, 90, 255, .26); color: #fff; }
+.fav {
+  flex: none; width: 16px; height: 16px; border-radius: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 9px; font-weight: 700;
+}
+.tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close {
+  flex: none; display: none; width: 16px; height: 16px; border-radius: 4px;
+  font-size: 12px; line-height: 14px; text-align: center; color: #96969e;
+}
+.tab:hover .tab-close { display: block; }
+.tab-close:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+
+.tabbar-foot {
+  flex: none; display: flex; gap: 2px; padding: 3px 4px;
+  border-top: 1px solid rgba(255, 255, 255, .05);
+}
+.foot-btn {
+  flex: 1; height: 25px; border-radius: 4px; color: #96969e;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.foot-btn:hover { background: rgba(255, 255, 255, .08); color: #e6e6ec; }
+.foot-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* パネルストリップ 34px */
+.panelstrip {
+  flex: none; width: 34px; display: flex; flex-direction: column; align-items: center;
+  gap: 1px; padding: 6px 0;
+  background: #141418; border-right: 1px solid #0b0b0d;
+}
+.panelstrip button {
+  width: 26px; height: 26px; border-radius: 5px; color: #9c9ca6;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.panelstrip button:hover { background: rgba(255, 255, 255, .08); color: #e6e6ec; }
+.panelstrip button.on { color: var(--accent); background: rgba(123, 90, 255, .18); }
+.panelstrip button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ps-gap { flex: 1; }
+
+/* パネル 280px */
+.panel {
+  flex: none; width: 280px; display: flex; flex-direction: column;
+  background: #191920; border-right: 1px solid #0b0b0d;
+}
+.panel-head {
+  flex: none; height: 32px; display: flex; align-items: center; gap: 6px;
+  padding: 0 5px 0 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, .05);
+  font-size: 12.5px; font-weight: 600; color: #e2e2e8;
+}
+.panel-head span { flex: 1; }
+.panel-x { width: 22px; height: 22px; border-radius: 4px; color: #96969e; display: inline-flex; align-items: center; justify-content: center; }
+.panel-x:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.panel-x svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.panel-body { flex: 1; overflow-y: auto; padding: 5px 5px 8px; }
+.panel-body.wp-open { padding: 0; display: flex; }
+
+.p-sec { padding: 9px 9px 3px; font-size: 10.5px; font-weight: 700; color: #77777f; }
+.p-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px;
+  padding: 0 8px; border-radius: 5px; color: #c9c9d1; font-size: 12px; text-align: left;
+}
+.p-item:hover { background: rgba(255, 255, 255, .06); }
+.p-item svg, .p-ico svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #8f8f98; }
+.p-grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-time { flex: none; font-size: 10.5px; color: #77777f; }
+.p-empty { padding: 30px 10px; text-align: center; color: #77777f; font-size: 11.5px; }
+.p-note { margin: 6px 8px; padding: 9px 11px; background: #202028; border-radius: 7px; }
+.p-note b { display: block; font-size: 11.5px; color: #e2e2e8; margin-bottom: 3px; }
+.p-note p { font-size: 11px; color: #96969e; line-height: 1.5; }
+
+/* ダウンロード項目 */
+.dl-item { padding: 7px 8px 8px; border-radius: 6px; }
+.dl-item:hover { background: rgba(255, 255, 255, .05); }
+.dl-name { font-size: 11.5px; color: #d2d2da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-bar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); margin-top: 6px; overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--accent); }
+.dl-sub { font-size: 10.5px; color: #77777f; margin-top: 4px; }
+.dl-actions { display: flex; gap: 4px; margin-top: 7px; }
+.dl-actions button {
+  height: 22px; padding: 0 10px; border-radius: 4px;
+  background: rgba(255, 255, 255, .08); color: #c9c9d1; font-size: 10.5px;
+}
+.dl-actions button:hover { background: rgba(255, 255, 255, .16); }
+
+/* Web パネル追加フォーム */
+.wp-form { display: flex; gap: 5px; padding: 10px 8px; }
+.wp-form input {
+  flex: 1; height: 26px;
+  background: #0e0e11; border-radius: 5px; color: #d6d6de; font-size: 11.5px; padding: 0 9px;
+  user-select: text; -webkit-user-select: text;
+}
+.wp-form button { flex: none; height: 26px; padding: 0 11px; border-radius: 5px; background: rgba(123, 90, 255, .25); color: #cfc6ff; font-size: 11.5px; }
+.wp-form button:hover { background: rgba(123, 90, 255, .4); }
+.panel-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
+
+/* ── ステータスバー 26px ── */
+.statusbar {
+  flex: none; height: 26px; display: flex; align-items: center; gap: 10px;
+  padding: 0 8px; background: #141418;
+  border-top: 1px solid #0b0b0d; color: #8f8f98; font-size: 11px;
+}
+.st-block { display: flex; align-items: center; gap: 5px; }
+.st-block svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; color: #8f8f98; }
+.st-link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #6d6d76; }
+.st-right { display: flex; align-items: center; gap: 1px; }
+.st-right button {
+  height: 20px; min-width: 24px; padding: 0 5px; border-radius: 4px;
+  color: #9c9ca6; font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.st-right button:hover { background: rgba(255, 255, 255, .09); color: #e6e6ec; }
+.st-right svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#sb-zoom-label { min-width: 36px; text-align: center; font-size: 10.5px; }
+#sb-mute.on { color: var(--accent); }
+
+/* オリジナルテーマの色差し替え */
+html[data-ui="original"] .tab.active { background: rgba(47, 191, 168, .24); }
+html[data-ui="original"] .panelstrip button.on { background: rgba(47, 191, 168, .18); }
+html[data-ui="original"] .wp-form button { background: rgba(47, 191, 168, .25); color: #c8f4ec; }

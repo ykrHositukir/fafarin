@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja" data-ui="vivaldi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fafarin</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="vivaldi.css">
+</head>
+<body>
+<div class="window" id="window">
+
+  <header class="topbar">
+    <button class="vlogo" id="btn-menu" title="Fafarin メニュー">
+      <svg viewBox="0 0 24 24"><path d="M4.2 5.4 9.7 19h1L17 5.4"/></svg>
+    </button>
+    <button class="tbtn" id="btn-back" title="戻る">
+      <svg viewBox="0 0 24 24"><path d="M14.8 5.4 8 12l6.8 6.6"/></svg>
+    </button>
+    <button class="tbtn" id="btn-fwd" title="進む">
+      <svg viewBox="0 0 24 24"><path d="M9.2 5.4 16 12l-6.8 6.6"/></svg>
+    </button>
+    <button class="tbtn" id="btn-reload" title="再読み込み">
+      <svg viewBox="0 0 24 24"><path d="M20 11.6a8 8 0 1 0-2.5 5.8"/><path d="M20 5.5v6h-6"/></svg>
+    </button>
+
+    <form class="addr">
+      <input id="url-input" spellcheck="false" autocomplete="off" placeholder="検索またはアドレスを入力" aria-label="アドレスと検索">
+    </form>
+
+    <button class="tbtn" id="btn-store" title="拡張機能">
+      <svg viewBox="0 0 24 24"><path d="M9.3 5.2a2.2 2.2 0 0 1 4.4 0v1h1.7a2 2 0 0 1 2 2v1.3h1a2.2 2.2 0 0 1 0 4.4h-1v2a2 2 0 0 1-2 2h-1.7v-.9a2.2 2.2 0 0 0-4.4 0v.9H7.6a2 2 0 0 1-2-2v-2h-1a2.2 2.2 0 0 1 0-4.4h1V8.2a2 2 0 0 1 2-2h1.7z"/></svg>
+    </button>
+    <button class="profile" id="btn-profile" title="プロフィール">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.4 19.6a6.9 6.9 0 0 1 13.2 0"/></svg>
+    </button>
+
+    <div class="caption">
+      <button class="cap" id="cap-min" title="最小化"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+      <button class="cap" id="cap-max" title="最大化"><svg viewBox="0 0 10 10"><rect x="1.2" y="1.2" width="7.6" height="7.6"/></svg></button>
+      <button class="cap close" id="cap-close" title="閉じる"><svg viewBox="0 0 10 10"><path d="M1.6 1.6l6.8 6.8M8.4 1.6 1.6 8.4"/></svg></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="tabbar">
+      <div class="tablist" id="tabs"></div>
+      <div class="tabbar-foot">
+        <button class="foot-btn" id="btn-trash" title="閉じたタブ">
+          <svg viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.4 7V5.2a1.7 1.7 0 0 1 1.7-1.7h1.8a1.7 1.7 0 0 1 1.7 1.7V7"/><path d="m6.3 7 .8 12a1.7 1.7 0 0 0 1.7 1.6h6.4a1.7 1.7 0 0 0 1.7-1.6l.8-12"/></svg>
+        </button>
+        <button class="foot-btn" id="tab-new" title="新しいタブ">
+          <svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <nav class="panelstrip" id="panelstrip">
+      <button data-panel="bookmarks" title="ブックマーク"><svg viewBox="0 0 24 24"><path d="M6.8 4h10.4v16.4L12 16.9l-5.2 3.5z"/></svg></button>
+      <button data-panel="history" title="履歴"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M12 7.6V12l3 2"/></svg></button>
+      <button data-panel="downloads" title="ダウンロード"><svg viewBox="0 0 24 24"><path d="M12 4.5v10M8 10.6l4 4 4-4"/><path d="M5 19.5h14"/></svg></button>
+      <button data-panel="notes" title="メモ"><svg viewBox="0 0 24 24"><rect x="5.2" y="4.6" width="13.6" height="14.8" rx="2.2"/><path d="M8.6 9h6.8M8.6 12.4h6.8M8.6 15.8h4"/></svg></button>
+      <button data-panel="mail" title="メール"><svg viewBox="0 0 24 24"><rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.4"/><path d="m4.6 7.6 7.4 5.4 7.4-5.4"/></svg></button>
+      <button data-panel="calendar" title="カレンダー"><svg viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.4" rx="2.4"/><path d="M4.2 10h15.6M8.6 3.6v4M15.4 3.6v4"/></svg></button>
+      <div class="ps-gap"></div>
+      <button id="btn-webpanel" title="Web パネルを追加"><svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+    </nav>
+
+    <aside class="panel" id="panel" hidden>
+      <div class="panel-head">
+        <span id="panel-title">ブックマーク</span>
+        <button class="panel-x" id="panel-x" title="パネルを閉じる"><svg viewBox="0 0 10 10"><path d="M1.6 1.6l6.8 6.8M8.4 1.6 1.6 8.4"/></svg></button>
+      </div>
+      <div class="panel-body" id="panel-body"></div>
+    </aside>
+
+    <main class="content">
+      <iframe id="view" src="../start/index.html?ui=vivaldi" title="Web ページ"></iframe>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="st-block" title="ブロッカー統計">
+      <svg viewBox="0 0 24 24"><path d="M12 3.6 5.2 6v5.4c0 4.4 2.9 7.4 6.8 8.9 3.9-1.5 6.8-4.5 6.8-8.9V6z"/></svg>
+      <span id="sb-blocked">ブロック 0</span>
+    </span>
+    <span class="st-link" id="sb-link"></span>
+    <div class="st-right">
+      <button id="sb-zoom-out" title="縮小">−</button>
+      <span id="sb-zoom-label">100%</span>
+      <button id="sb-zoom-in" title="拡大">＋</button>
+      <button id="sb-mute" title="音声をミュート">
+        <svg viewBox="0 0 24 24"><path d="M11.4 5.4 7 9H3.6v6H7l4.4 3.6z"/><path d="M15.3 9.2a4 4 0 0 1 0 5.6M17.9 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <div class="menu" id="vmenu" hidden></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="motion.js"></script>
+<script src="bridge.js"></script>
+<script src="tabs-core.js"></script>
+<script src="panels.js"></script>
+<script src="vivaldi.js"></script>
+</body>
+</html>
