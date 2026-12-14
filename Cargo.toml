@@ -22,4 +22,3 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
-panic = "abort"

@@ -3,7 +3,7 @@ target/
 **/*.rs.bk
 Cargo.lock
 
-# CEF binary distribution (downloaded by scripts/fetch-cef.ps1)
+# CEF binary distribution (scripts/fetch-cef.ps1)
 third_party/
 
 # UI build artifacts
