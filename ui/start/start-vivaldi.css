@@ -3,7 +3,7 @@
 
 body[data-ui="vivaldi"] {
   --accent: #7b5aff;
-  background: url("../assets/start-nether.svg") center / cover no-repeat fixed, #17131a;
+  background: url("start-nether.svg") center / cover no-repeat fixed, #17131a;
   color: #e6e6ea;
 }
 
