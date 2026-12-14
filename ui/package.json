@@ -1,0 +1,10 @@
+{
+  "name": "fafarin-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fafarin browser WebUI (shell + start page), served via fafarin:// scheme",
+  "scripts": {
+    "dev": "npx serve .",
+    "lint": "npx html-validate shell start"
+  }
+}
