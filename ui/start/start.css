@@ -1,180 +1,84 @@
-/*
- * start.css — スタートページ（設計書 第8章）
- * Liquid Glass 素材は shell/glass.css を読み込み、テーマ変数は theme.js が注入。
- */
+/* start.css — スタートページ共通（パネル切替 / メモ / 拡張リスト） */
 
-html, body {
-  margin: 0;
-  min-height: 100%;
-  color: var(--text, #151617);
-  /* glass.css のデスクトップ壁紙を無効化し、.start-bg（起始背景）を見せる */
-  background: transparent;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Segoe UI", "Meiryo", "Yu Gothic UI", sans-serif;
+  overflow: hidden; font-size: 13px;
+  -webkit-font-smoothing: antialiased;
 }
+button { font-family: inherit; cursor: pointer; }
 
-/* スタート背景（全体背景とは独立。blur はテーマで指定可） */
-.start-bg {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(135deg, #cfe3ef, #e8f1f7 60%, #f6f9fb);
-  background-size: cover;
-  background-position: center;
-  z-index: -1;
-  transition: filter 480ms ease;
-}
-.start-bg.blurred { filter: blur(24px) saturate(1.2); transform: scale(1.04); }
+.sp-bg { position: fixed; inset: 0; z-index: 0; }
 
-.start-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 24px 0;
+/* クイックナビ（既定: Vivaldi 円形ボタン行） */
+.sp-nav {
+  position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 30px; z-index: 30;
 }
+.sp-navbtn {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  background: transparent; border: none; color: rgba(255,255,255,.85);
+}
+.sp-circle {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(18,18,22,.55);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,.14);
+}
+.sp-circle svg { width: 16px; height: 16px; }
+.sp-navbtn:hover .sp-circle { background: rgba(40,40,48,.7); border-color: rgba(255,255,255,.3); }
+.sp-navbtn.active .sp-circle { border-color: rgba(255,255,255,.5); background: rgba(30,30,38,.75); }
+.sp-label { font-size: 9.5px; color: rgba(255,255,255,.75); }
 
-.start-tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: calc(var(--radius-panel, 12px) + 6px);
-}
-.start-tab {
-  border: none;
-  background: transparent;
-  padding: 8px 16px;
-  border-radius: var(--radius-inset, 10px);
-  font-size: 13px;
-  color: var(--text, #151617);
-  transition: background var(--motion-small, 200ms) ease-out;
-}
-.start-tab:hover { background: rgba(255, 255, 255, 0.3); }
-.start-tab.active { background: rgba(255, 255, 255, 0.5); }
-
-.edit-toggle {
-  margin-left: auto;
-  width: 40px; height: 40px;
-  border-radius: 50%;
-  border: none;
-  font-size: 17px;
-  color: var(--text, #151617);
-}
-body.editing .edit-toggle { background: var(--accent, #216b91); color: #fff; }
-
-.start-main { padding: 28px 24px 48px; }
-.panel { display: none; }
+.sp-main { position: fixed; inset: 0; z-index: 10; }
+.panel { display: none; height: 100%; }
 .panel.active { display: block; }
 
-/* 時計ウィジェット */
-.clock {
-  display: inline-block;
-  padding: 18px 28px;
-  text-align: center;
-  border-radius: var(--radius-panel, 12px);
-}
-.clock-time { font-size: 44px; font-weight: 300; letter-spacing: 2px; }
-.clock-date { font-size: 13px; color: var(--text-muted, #6e7477); margin-top: 4px; }
-
-/* 天気ウィジェット */
-.weather {
-  display: inline-block;
-  padding: 18px 24px;
-  margin-left: 16px;
-  border-radius: var(--radius-panel, 12px);
-}
-.weather-temp { font-size: 30px; font-weight: 400; }
-.weather-desc { font-size: 12px; color: var(--text-muted, #6e7477); }
-
-/* スタートダイヤル */
-.dial { display: inline-block; padding: 20px 24px; margin-top: 24px; border-radius: var(--radius-panel, 12px); }
-.dial-title { font-size: 13px; color: var(--text-muted, #6e7477); margin-bottom: 12px; }
-.dial-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 84px);
-  gap: 14px;
-}
-.dial-item {
-  width: 84px; height: 84px;
-  border-radius: var(--radius-panel, 12px);
-  border: none;
-  background: rgba(255, 255, 255, 0.4);
-  font-size: 24px;
-  color: var(--text, #151617);
-  transition: background var(--motion-micro, 120ms) ease-out, transform var(--motion-micro, 120ms) ease-out;
-}
-.dial-item:hover { background: rgba(255, 255, 255, 0.65); transform: translateY(-2px); }
-.dial-add { color: var(--text-muted, #6e7477); }
-
 /* メモ（付箋） */
+#panel-memo { padding: 70px 40px 40px; overflow-y: auto; }
 .sticky {
-  display: inline-block;
-  min-width: 220px;
-  min-height: 140px;
-  padding: 14px;
-  font-size: 14px;
-  outline: none;
-  user-select: text;
-  background: rgba(255, 244, 179, 0.75);
-  border-radius: var(--radius-panel, 12px);
-  vertical-align: top;
+  width: 230px; min-height: 150px; padding: 16px; border-radius: 10px;
+  background: rgba(22,22,28,.66);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.14);
+  color: #f0f0f4; font-size: 12.5px; line-height: 1.6; outline: none;
+  box-shadow: 0 8px 28px rgba(0,0,0,.35);
 }
+.sticky:focus { border-color: rgba(255,255,255,.35); }
 .sticky-add {
-  margin-left: 12px;
-  padding: 10px 16px;
-  border: none;
-  font-size: 13px;
-  border-radius: var(--radius-inset, 10px);
+  margin-top: 14px; height: 30px; padding: 0 14px; border-radius: 15px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(22,22,28,.6); color: #f0f0f4; font-size: 12px;
 }
+.sticky-add:hover { background: rgba(40,40,48,.7); }
 
-/* 拡張機能パネル */
-.panel-hint { font-size: 13px; color: var(--text-muted, #6e7477); }
-.ext-list { display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
-.ext-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  font-size: 13px;
-  border-radius: var(--radius-panel, 12px);
+/* Chrome 拡張リスト */
+#panel-chrome { padding: 76px 48px; overflow-y: auto; }
+.panel-hint { font-size: 12px; color: rgba(255,255,255,.6); margin-bottom: 16px; }
+.ext-list { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+.ext-row {
+  display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(22,22,28,.62);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.12);
 }
-.ext-item span { color: var(--text-muted, #6e7477); }
+.ext-ico { width: 36px; height: 36px; border-radius: 9px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 14px; }
+.ext-name { font-size: 12.5px; color: #f0f0f4; font-weight: 600; }
+.ext-desc { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 2px; }
+.ext-install {
+  margin-left: auto; flex: none; height: 28px; padding: 0 14px;
+  border-radius: 14px; border: none; font-size: 11.5px;
+  background: rgba(255,255,255,.14); color: #f0f0f4;
+}
+.ext-install.done { background: rgba(48,209,88,.22); color: #7be39a; }
+.ext-install:hover { background: rgba(255,255,255,.22); }
 
-/* Fafarin ストア埋め込み（Fafarin拡張機能タブ） */
-.store-frame {
-  height: calc(100vh - 150px);
-  border-radius: var(--radius-panel, 12px);
-  overflow: hidden;
-}
-.store-frame iframe { width: 100%; height: 100%; border: none; }
-
-/* 編集モード: ウィジェットはふわふわ揺れて移動可能を示す */
-body.editing [data-widget] {
-  outline: 2px dashed var(--accent, #216b91);
-  outline-offset: 4px;
-  animation: widget-wiggle 1.6s ease-in-out infinite;
-}
-@keyframes widget-wiggle {
-  0%, 100% { transform: rotate(-0.6deg); }
-  50% { transform: rotate(0.6deg); }
-}
-
-.edit-bar {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: calc(var(--radius-panel, 12px) + 6px);
-}
-.edit-bar button {
-  border: none;
-  background: transparent;
-  padding: 8px 14px;
-  border-radius: var(--radius-inset, 10px);
-  font-size: 13px;
-  color: var(--text, #151617);
-}
-.edit-bar button:hover { background: rgba(255, 255, 255, 0.4); }
-.edit-bar .edit-done { color: var(--accent, #216b91); font-weight: 600; }
-
-/* ダークモード: 起始背景を暗く落とし、文字は glass.css の html.dark 変数を使う */
-html.dark .start-bg { filter: brightness(0.35) saturate(0.85); }
+/* Fafarin ストア埋め込み */
+#panel-fafarin { padding: 70px 26px 20px; }
+#store-view { width: 100%; height: 100%; border: none; border-radius: 12px;
+  background: rgba(22,22,28,.6); }
