@@ -5,7 +5,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>スタートページ</title>
-  <link rel="stylesheet" href="../shell/glass.css">
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="start-vivaldi.css">
   <link rel="stylesheet" href="start-safari.css">
@@ -14,50 +13,62 @@
   <div class="sp-bg" id="sp-bg" aria-hidden="true"></div>
 
   <nav class="sp-nav" id="sp-nav" aria-label="クイックアクセス">
-    <button class="sp-navbtn active" data-panel="home">
+    <button class="sp-navbtn active" data-panel="home" title="ホーム">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span>
       <span class="sp-label">ホーム</span>
     </button>
-    <button class="sp-navbtn" data-panel="memo">
+    <button class="sp-navbtn" data-panel="memo" title="メモ">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
       <span class="sp-label">メモ</span>
     </button>
-    <button class="sp-navbtn" data-panel="chrome">
+    <button class="sp-navbtn" data-panel="chrome" title="Chrome拡張">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 4h4l1.5 3H20l1 4-2.5 1 1.5 4-4 1.5L14 20h-4l-2-2.5L4 16l1.5-4L3 11l1-4h4.5z"/></svg></span>
       <span class="sp-label">Chrome拡張</span>
     </button>
-    <button class="sp-navbtn" data-panel="fafarin">
+    <button class="sp-navbtn" data-panel="fafarin" title="Fafarin拡張">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 7h-4V5a3 3 0 0 0-6 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M10 7h4"/></svg></span>
       <span class="sp-label">Fafarin拡張</span>
     </button>
-    <button class="sp-navbtn" data-panel="store" id="nav-store">
+    <button class="sp-navbtn" data-panel="store" id="nav-store" title="ストア">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8h12l-1.2 11a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
       <span class="sp-label">ストア</span>
     </button>
   </nav>
 
   <main class="sp-main">
-    <!-- ▼ ホーム -->
+    <!-- ▼ ホーム（Vivaldi: ダイヤル → 検索 の順） -->
     <section class="panel active" id="panel-home">
       <div class="v-home">
-        <div class="v-search">
-          <svg class="v-g" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 11v3.6h5.1c-.5 2.3-2.5 3.6-5.1 3.6a5.6 5.6 0 1 1 0-11.2c1.4 0 2.7.5 3.7 1.4l2.6-2.6A9.2 9.2 0 1 0 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.2z"/></svg>
-          <input id="v-search-input" type="text" placeholder="Google を検索" spellcheck="false">
-        </div>
-
         <div class="v-dials" id="v-dials">
           <button class="v-dial" data-url="https://www.youtube.com">
             <span class="v-dial-ico" style="background:linear-gradient(145deg,#ff4b3e,#d21f1f)">▶</span>
             <span class="v-dial-label">YouTube</span>
           </button>
-          <button class="v-dial" data-url="https://gemini.google.com">
-            <span class="v-dial-ico" style="background:linear-gradient(145deg,#8a7bff,#4f6bff)">✦</span>
-            <span class="v-dial-label">Gemini</span>
+          <button class="v-dial" data-url="https://mail.google.com">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#f2625f,#c5221f)">M</span>
+            <span class="v-dial-label">Gmail</span>
+          </button>
+          <button class="v-dial" data-url="https://github.com">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#3a3f47,#1f2328)">GH</span>
+            <span class="v-dial-label">GitHub</span>
           </button>
           <button class="v-dial" data-url="https://ja.wikipedia.org">
             <span class="v-dial-ico" style="background:linear-gradient(145deg,#3f444c,#20242a)">W</span>
             <span class="v-dial-label">Wikipedia</span>
           </button>
+          <button class="v-dial" data-url="https://www.amazon.co.jp">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#ffb84d,#e88f00)">a</span>
+            <span class="v-dial-label">Amazon</span>
+          </button>
+          <button class="v-dial" data-url="https://gemini.google.com">
+            <span class="v-dial-ico" style="background:linear-gradient(145deg,#8a7bff,#4f6bff)">✦</span>
+            <span class="v-dial-label">Gemini</span>
+          </button>
+        </div>
+
+        <div class="v-search">
+          <svg class="v-g" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 11v3.6h5.1c-.5 2.3-2.5 3.6-5.1 3.6a5.6 5.6 0 1 1 0-11.2c1.4 0 2.7.5 3.7 1.4l2.6-2.6A9.2 9.2 0 1 0 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.2z"/></svg>
+          <input id="v-search-input" type="text" placeholder="検索またはアドレスを入力" spellcheck="false">
         </div>
 
         <div class="v-cards">
@@ -149,7 +160,7 @@
     <!-- ▼ メモ -->
     <section class="panel" id="panel-memo">
       <div class="sticky" contenteditable="true" data-note="1">ここにメモを入力できます。</div>
-      <button class="sticky-add" id="sticky-add">＋ 付箋を追加</button>
+      <button class="sticky-add" id="sticky-add">＋ 付籤を追加</button>
     </section>
 
     <!-- ▼ Chrome 拡張機能 -->
