@@ -6,6 +6,7 @@
 #   git config へ保存する Authorization ヘッダから GITHUB_TOKEN を取り出して
 #   Releases API を直接呼ぶ。GITHUB_TOKEN 由来の操作は別の workflow 実行を
 #   誘発しないため、タグ push 用の Release ステップと競合しない。
+# すべての API 操作は個別 try/catch し、失敗は ::error:: 注釈に出す（ビルドは落とさない）。
 #
 param(
     [Parameter(Mandatory = $true)][string]$InstallerPath,
@@ -15,11 +16,22 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-function Write-Warn([string]$msg) {
-    Write-Host "::warning::publish-release: $msg"
+function San([string]$s) {
+    if ($null -eq $s) { return "" }
+    return ($s -replace '%', '%25' -replace '\r\n', ' | ' -replace '\r', ' | ' -replace '\n', ' | ')
+}
+function Note([string]$msg) {
+    Write-Host "::notice::publish-release: $msg"
     if ($env:GITHUB_STEP_SUMMARY) {
         Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
-        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**publish-release:** $msg"
+        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "publish-release: $msg"
+    }
+}
+function Diag([string]$msg) {
+    Write-Host "::error::publish-release: $(San $msg)"
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
+        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**publish-release ERROR:** $(San $msg)"
     }
 }
 
@@ -28,17 +40,17 @@ try {
 
     # タグ実行ではワークフローの Release ステップが担当するため何もしない
     if ("$env:GITHUB_REF" -like "refs/tags/*") {
-        Write-Host "tag run -> publish-release をスキップ（Release ステップが担当）"
+        Note "tag run -> skip (Release step handles it)"
         exit 0
     }
     if (-not $env:GITHUB_REPOSITORY -or -not $env:GITHUB_SHA) {
-        Write-Warn "GITHUB_REPOSITORY / GITHUB_SHA が未設定のためスキップ"
+        Diag "GITHUB_REPOSITORY / GITHUB_SHA unset"
         exit 0
     }
 
-    $hdr = git config --get http.https://github.com/.extraheader
+    $hdr = git config --get http.https://github.com/.extraheader 2>$null
     if (-not $hdr -or $hdr -notmatch '^AUTHORIZATION: basic (.+)$') {
-        Write-Warn "checkout クレデンシャルが取得できずスキップ"
+        Diag "checkout credential not found"
         exit 0
     }
     $tok = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1]))
@@ -49,20 +61,27 @@ try {
     $sha = $env:GITHUB_SHA
 
     $rel = $null
-    try { $rel = Invoke-RestMethod -Uri "$api/releases/tags/$Tag" -Headers $H -Method GET } catch { }
+    try {
+        $rel = Invoke-RestMethod -Uri "$api/releases/tags/$Tag" -Headers $H -Method GET
+        Note ("existing release found: id={0}" -f $rel.id)
+    } catch {
+        Diag ("GET release failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
+    }
 
     if ($rel) {
-        # 既存 Release: タグを最新コミットへ付け替え
         try {
             $body = @{ sha = $sha; force = $true } | ConvertTo-Json
             Invoke-RestMethod -Uri "$api/git/refs/tags/$Tag" -Headers $H -Method PATCH -ContentType "application/json" -Body $body | Out-Null
+            Note "tag re-pointed to $sha"
         } catch {
-            Write-Warn ("タグ再設定に失敗（既存タグのまま継続）: {0}" -f $_.Exception.Message)
+            Diag ("tag PATCH failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
         }
-        $rel = Invoke-RestMethod -Uri "$api/releases/tags/$Tag" -Headers $H -Method GET
-        Write-Host "既存 Release を更新します: $($rel.html_url)"
+        try { $rel = Invoke-RestMethod -Uri "$api/releases/tags/$Tag" -Headers $H -Method GET } catch {
+            Diag ("re-GET release failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
+        }
     } else {
-        $notes = "Windows インストーラ（main ブランチの自動ビルド）。`n`n- Fafarin-Setup-0.1.0.exe をダウンロードして実行`n- インストール先: %LOCALAPPDATA%\Fafarin（管理者権限不要）`n- アンインストール: スタートメニューの Fafarin フォルダ"
+        Note "creating release $Tag"
+        $notes = "Windows インストーラ（main ブランチの自動ビルド）。`n`n- Fafarin-Setup-0.1.0.exe をダウンロードして実行`n- インストール先: %LOCALAPPDATA%\Fafarin（管理者権限不要）"
         $body = @{
             tag_name         = $Tag
             target_commitish = $sha
@@ -72,23 +91,33 @@ try {
             prerelease       = $false
             make_latest      = "true"
         } | ConvertTo-Json
-        $rel = Invoke-RestMethod -Uri "$api/releases" -Headers $H -Method POST -ContentType "application/json" -Body $body
-        Write-Host "Release を新規作成: $($rel.html_url)"
+        try {
+            $rel = Invoke-RestMethod -Uri "$api/releases" -Headers $H -Method POST -ContentType "application/json" -Body $body
+            Note ("release created: {0}" -f $rel.html_url)
+        } catch {
+            Diag ("release create failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
+        }
     }
 
-    # 同名アセットがあれば削除して差し替え
-    $old = @($rel.assets) | Where-Object { $_.name -eq $AssetName }
-    foreach ($a in $old) {
-        Invoke-RestMethod -Uri "$api/releases/assets/$($a.id)" -Headers $H -Method DELETE | Out-Null
-        Write-Host "既存アセットを削除: $($a.name)"
-    }
-
-    $up = Invoke-RestMethod -Uri "https://uploads.github.com/repos/$($env:GITHUB_REPOSITORY)/releases/$($rel.id)/assets?name=$AssetName" -Headers $H -ContentType "application/octet-stream" -Method POST -InFile $InstallerPath
-    Write-Host ("アップロード完了: {0} ({1} bytes)" -f $up.name, $up.size)
-    if ($env:GITHUB_STEP_SUMMARY) {
-        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
-        Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Release 公開済み:** [$($rel.html_url)]($($rel.html_url)) — アセット $AssetName"
+    if ($rel) {
+        $old = @($rel.assets) | Where-Object { $_.name -eq $AssetName }
+        foreach ($a in $old) {
+            try {
+                Invoke-RestMethod -Uri "$api/releases/assets/$($a.id)" -Headers $H -Method DELETE | Out-Null
+                Note "old asset deleted: $($a.name)"
+            } catch {
+                Diag ("asset DELETE failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
+            }
+        }
+        try {
+            $up = Invoke-RestMethod -Uri "https://uploads.github.com/repos/$($env:GITHUB_REPOSITORY)/releases/$($rel.id)/assets?name=$AssetName" -Headers $H -ContentType "application/octet-stream" -Method POST -InFile $InstallerPath
+            Note ("asset uploaded: {0} ({1} bytes)" -f $up.name, $up.size)
+        } catch {
+            Diag ("asset UPLOAD failed: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
+        }
+    } else {
+        Diag "no release object; asset upload skipped"
     }
 } catch {
-    Write-Warn ("Release 公開に失敗（ビルドは継続）: {0}" -f $_.Exception.Message)
+    Diag ("unexpected: {0} | {1}" -f $_.Exception.Message, $_.ErrorDetails.Message)
 }
