@@ -1,4 +1,4 @@
-/* safari.js — Safari 26 shell 制御（サイドタブ / ピル / オーバービュー / ウィンドウ制御） */
+/* safari.js — Safari shell 制御（上部タブ / サイドバー / オーバービュー / ウィンドウ制御） */
 
 (function () {
   "use strict";
@@ -11,11 +11,17 @@
     list: $("#tabs"),
     iframe: view,
     urlInput: $("#url-input"),
-    startSrc: START,
-    onCount: (n) => { $("#tab-count").textContent = n + " 個のタブ"; }
+    startSrc: START
   });
 
-  /* ── アドレスピル ── */
+  /* デモ表示用の初期タブ（?demo=1 のときだけ） */
+  if (new URLSearchParams(location.search).has("demo")) {
+    Tabs.create({ title: "Apple (日本)" });
+    Tabs.create({ title: "GitHub: Let's build from here" });
+    Tabs.create({ title: "YouTube" });
+  }
+
+  /* ── アドレスバー ── */
   const input = $("#url-input");
   $("#addr").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -31,7 +37,7 @@
   $("#btn-newtab").addEventListener("click", () => Tabs.create());
   $("#tab-new").addEventListener("click", () => Tabs.create());
 
-  /* ── サイドバー（既定 ON = サイドタブ） ── */
+  /* ── サイドバー（既定では非表示・Safari と同じ） ── */
   const side = $("#side");
   const btnSide = $("#btn-side");
   btnSide.addEventListener("click", () => {
@@ -39,9 +45,9 @@
     btnSide.classList.toggle("on", !side.hidden);
   });
 
-  /* iCloud 行 */
-  $("#icloud-row").addEventListener("click", () => {
-    TabsCore.toast("iCloud タブは iPhone と同期すると表示されます");
+  /* サイドバーのお気に入り / リーディングリスト → 現在のタブで開く */
+  document.querySelectorAll(".srow[data-url]").forEach((b) => {
+    b.addEventListener("click", () => Tabs.navigate(b.dataset.url));
   });
 
   /* ── タブオーバービュー ── */
