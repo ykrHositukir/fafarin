@@ -1,130 +1,58 @@
-/* start-safari.css — macOS Safari 風スタート（Figma Safari Desktop Template 準拠）
-   Monterey 系ウォールペーパー + お気に入り + プライバシーレポート
-   アクセント #0a84ff */
-
+/* start-safari.css — macOS 27 Safari UI スタートページ再現（Figma 準拠）
+   Tahoe ウォールペーパー（Figma 素材を埋め込み）+ お気に入り */
 body[data-ui="safari"] {
   --accent: #0a84ff;
-  background:
-    radial-gradient(90% 70% at 8% 0%, rgba(122,164,214,.95) 0%, rgba(122,164,214,0) 60%),
-    radial-gradient(80% 70% at 100% 0%, rgba(214,140,78,.8) 0%, rgba(214,140,78,0) 55%),
-    radial-gradient(90% 80% at 100% 75%, rgba(222,110,78,.85) 0%, rgba(222,110,78,0) 60%),
-    radial-gradient(100% 90% at 75% 100%, rgba(118,98,192,.9) 0%, rgba(118,98,192,0) 60%),
-    radial-gradient(80% 70% at 20% 85%, rgba(210,100,142,.72) 0%, rgba(210,100,142,0) 55%),
-    linear-gradient(155deg, #93b2d6 0%, #d5ceba 45%, #dc9f62 75%, #9181c0 100%);
-  color: #fff;
-}
-
-/* Vivaldi 風ホームは非表示 */
-body[data-ui="safari"] .v-home { display: none !important; }
-
-.sp-bg { display: none; }
-
-/* Safari の字体（SF Pro 相当に寄せる） */
-body[data-ui="safari"] {
+  color: #1d1d1f;
+  background: #e3e4e8 url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABVAJADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAwQAAQIFBgf/xAAjEAADAAIDAQABBQEAAAAAAAAAAQIDIQQREjETFCIyQVGB/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAECA//EABYRAQEBAAAAAAAAAAAAAAAAAAABEf/aAAwDAQACEQMRAD8A+9OjPoE7K9nRgyqNzQsqCTRAenoC3suq0BqtgHT0U6BK9FOygjoioB7NTQDKolVoEmSq0QR1s1NC7rZasoO6K9AHZSsBqaN+haaNqgEXZc0LujUMmqblhJYCWEhhBm9C91sNT0KZXsKIrKqwHop0NBlXYaBWH2x3FLYGkVfwMoM3GghO30ylRM+mB9BRHRJoC6Ll7GhuGETAQwqKjmdm8b2CCYvpho1Hw3L/AHEidFOH70VDMw6WgeTi0w+B+VsLWaUgObfGqV2K1p9HUzZ5cvZysr7phRsP8kdXjyukcfC+qR1eNekEOeUCypdGnYHJegEOV9FO9jPJfbFAqNmoezDNR9AbxfAsgsQZFRyQ+DbF+w2KumZV1MU/tQdQhHHyEkFXKX+jTDNykjn8ltf2GvlJr6JZsvpgCqn/AKZbKbJ2ATH9R0uO9I5mL6dLj/0WIZpgbYWgGQoTzvYuHzC/ZmqjNY/phm8f0BzF8DoDi+B5RYjjFd9F9GWZaT8jJ+RmGUAT8jLVNgjcgERCJEKgmL6dLj/0c3CtnW406QBKAZEOONAckaZUczOLDnJnoTa2SrFBMX0GFwrYD+BaGJkzx50hlQVHluBn/V8Hj8nz4/NjnJ57767XfXYakQhlQ2jPRCBVpG4RCAESL6IQqCYVtHY4i0QgDbS6B3K6IQg5vLlHPpbIQopoNgW0QhB1+MtI1z8/6Pgcnk+Pf4cVZPPfXfSb67/4QgH/2Q==") center / cover no-repeat fixed;
   font-family: -apple-system, "SF Pro Text", "SF Pro", "Helvetica Neue",
     "Liberation Sans", "Segoe UI Variable", "Segoe UI",
     "Noto Sans CJK JP", "Meiryo", "Yu Gothic UI", sans-serif;
 }
+body[data-ui="safari"] .v-home,
+body[data-ui="safari"] .sp-nav,
+body[data-ui="safari"] .s-row-head,
+body[data-ui="safari"] .s-closed,
+body[data-ui="safari"] .s-privacy,
+body[data-ui="safari"] .s-icloud,
+body[data-ui="safari"] .s-customize,
+body[data-ui="safari"] .s-home h2:nth-of-type(2),
+body[data-ui="safari"] .s-home h2:nth-of-type(3) { display: none !important; }
+body[data-ui="safari"] .sp-bg { display: none; }
 
-/* クイックナビ（左下）をウォールペーパーに馴染ませる */
-.sp-nav {
-  background: rgba(255,255,255,.26);
-  border: 1px solid rgba(255,255,255,.28);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-}
-.sp-navbtn { color: rgba(255,255,255,.9); }
-.sp-navbtn:hover { background: rgba(255,255,255,.34); color: #fff; }
-.sp-navbtn.active { background: rgba(255,255,255,.46); color: #fff; }
-
-/* ── Safari ホーム本体 ─────────────────────────── */
+/* スタートページ本体（Figma の配置: 左寄せ・縦方向中央） */
 .s-home {
-  height: 100%; overflow-y: auto;
-  max-width: 840px; margin: 0 auto;
-  padding: 46px 44px 64px;
+  height: 100%;
+  overflow-y: auto;
+  padding-left: 18.5%;
+  display: flex; flex-direction: column; justify-content: center;
 }
-.s-h {
-  font-size: 17px; font-weight: 700; color: #fff;
-  margin: 30px 0 14px; letter-spacing: .1px;
-  text-shadow: 0 1px 10px rgba(0,0,0,.3);
-}
-.s-h:first-child { margin-top: 0; }
+.s-h { font-size: 20px; font-weight: 700; color: #1d1d1f; margin: 0 0 13px; letter-spacing: .1px; }
 
-/* お気に入り（角丸アイコン・Safari 14/15 式） */
-.s-favs {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 20px 12px;
-}
+/* お気に入り（白い角丸タイル + 実アイコン / Figma 62px r14） */
+.s-favs { display: flex; flex-wrap: wrap; gap: 20px 18px; max-width: 500px; }
 .s-fav {
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  width: 74px;
   background: transparent; border: none; padding: 0;
-  transition: transform .12s;
 }
-.s-fav:hover { transform: translateY(-2px); }
 .s-fav-ico {
-  width: 58px; height: 58px; border-radius: 14px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 20px; font-weight: 700;
-  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.25), 0 3px 12px rgba(0,0,0,.22);
+  width: 62px; height: 62px; border-radius: 14px; overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.09), inset 0 0 0 .5px rgba(0,0,0,.05);
+  transition: transform .12s, box-shadow .12s;
 }
-.s-fav-label {
-  font-size: 11px; color: rgba(255,255,255,.96);
-  max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  text-shadow: 0 1px 6px rgba(0,0,0,.38);
+.s-fav-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.s-fav:hover .s-fav-ico {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 4px 10px rgba(0,0,0,.13), inset 0 0 0 .5px rgba(0,0,0,.05);
 }
+.s-fav-label { font-size: 11px; color: #1d1d1f; text-align: center; line-height: 1.25; max-width: 70px; }
 
-/* 最近閉じたタブ */
-.s-row-head { display: flex; align-items: baseline; justify-content: space-between; }
-.s-clear {
-  border: none; background: transparent; font-size: 11.5px;
-  color: rgba(255,255,255,.78);
+body[data-ui="safari"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+body[data-ui="safari"] ::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,.2); border-radius: 4px;
+  border: 2px solid transparent; background-clip: content-box;
 }
-.s-clear:hover { color: #fff; text-decoration: underline; }
-.s-closed { display: flex; flex-direction: column; gap: 3px; }
-.s-closed-item {
-  height: 34px; padding: 0 14px; border-radius: 9px;
-  border: none; background: rgba(255,255,255,.3);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  color: #fff; font-size: 12.5px; text-align: left;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  text-shadow: 0 1px 4px rgba(0,0,0,.18);
+body[data-ui="safari"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0,0,0,.3); background-clip: content-box;
 }
-.s-closed-item:hover { background: rgba(255,255,255,.42); }
-
-/* プライバシーレポート（すりガラスカード） */
-.s-privacy {
-  padding: 16px 20px; border-radius: 14px;
-  background: rgba(24,24,34,.4);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-  border: 1px solid rgba(255,255,255,.18);
-}
-.s-privacy svg { stroke: #fff; }
-.s-priv-left { display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.55; }
-.s-priv-stats { display: flex; gap: 34px; margin-top: 14px; }
-.s-stat { display: flex; flex-direction: column; gap: 2px; }
-.s-stat b { order: -1; font-size: 24px; font-weight: 600; margin-bottom: 3px; }
-.s-stat-cap { font-size: 11px; color: rgba(255,255,255,.75); }
-.s-stat-sub { font-size: 11px; color: rgba(255,255,255,.55); max-width: 200px; }
-.s-priv-foot { margin-top: 12px; font-size: 11.5px; color: rgba(255,255,255,.72); }
-
-/* iCloud タブ */
-.s-icloud { display: flex; flex-direction: column; gap: 3px; }
-.s-icloud-item {
-  height: 34px; padding: 0 14px; border-radius: 9px;
-  border: none; background: rgba(255,255,255,.3);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  color: #fff; font-size: 12.5px; text-align: left;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  text-shadow: 0 1px 4px rgba(0,0,0,.18);
-}
-.s-icloud-item:hover { background: rgba(255,255,255,.42); }
-
-/* カスタマイズ */
-.s-customize {
-  margin: 34px auto 0;
-  display: flex; align-items: center; gap: 7px;
-  height: 32px; padding: 0 16px; border-radius: 16px;
-  border: none; background: rgba(255,255,255,.24);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  color: rgba(255,255,255,.92); font-size: 12.5px;
-}
-.s-customize:hover { background: rgba(255,255,255,.38); color: #fff; }
