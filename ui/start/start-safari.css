@@ -1,5 +1,5 @@
 /* start-safari.css — macOS 27 Safari UI スタートページ再現（Figma 準拠）
-   Tahoe ウォールペーパー（Figma 素材を埋め込み）+ お気に入り */
+   Tahoe ウォールペーパー（Figma 素材を埋め込み）+ お気に入り + ダークモード */
 body[data-ui="safari"] {
   --accent: #0a84ff;
   color: #1d1d1f;
@@ -18,6 +18,24 @@ body[data-ui="safari"] .s-customize,
 body[data-ui="safari"] .s-home h2:nth-of-type(2),
 body[data-ui="safari"] .s-home h2:nth-of-type(3) { display: none !important; }
 body[data-ui="safari"] .sp-bg { display: none; }
+
+/* ダークモード（macOS Safari ダークスタートページ風） */
+body[data-ui="safari"][data-scheme="dark"] {
+  color: #f2f2f5;
+  background: radial-gradient(120% 130% at 28% 0%, #2c2e36 0%, #1d1e24 48%, #131418 100%) fixed;
+}
+body[data-ui="safari"][data-scheme="dark"] .s-h { color: #f2f2f5; }
+body[data-ui="safari"][data-scheme="dark"] .s-fav-label { color: #d8d8dc; }
+body[data-ui="safari"][data-scheme="dark"] .s-fav-ico {
+  background: #2c2c2e;
+  box-shadow: 0 1px 4px rgba(0,0,0,.4), inset 0 0 0 .5px rgba(255,255,255,.09);
+}
+body[data-ui="safari"][data-scheme="dark"] .s-fav-ico img { background: rgba(255,255,255,.9); }
+body[data-ui="safari"][data-scheme="dark"] .s-customize {
+  background: rgba(255,255,255,.1);
+  color: #e8e8ec;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14);
+}
 
 /* スタートページ本体（Figma の配置: 左寄せ・縦方向中央） */
 .s-home {
@@ -46,6 +64,7 @@ body[data-ui="safari"] .sp-bg { display: none; }
   transform: translateY(-1px) scale(1.02);
   box-shadow: 0 4px 10px rgba(0,0,0,.13), inset 0 0 0 .5px rgba(0,0,0,.05);
 }
+.s-fav:active .s-fav-ico { transform: scale(.95); }
 .s-fav-label { font-size: 11px; color: #1d1d1f; text-align: center; line-height: 1.25; max-width: 70px; }
 
 body[data-ui="safari"] ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -55,4 +74,7 @@ body[data-ui="safari"] ::-webkit-scrollbar-thumb {
 }
 body[data-ui="safari"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(0,0,0,.3); background-clip: content-box;
+}
+body[data-ui="safari"][data-scheme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.22); background-clip: content-box;
 }
