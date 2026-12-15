@@ -84,6 +84,20 @@ pub enum InputKind {
     Empty,
 }
 
+/// 文字列から検索エンジンを復元（未知なら Google）。
+pub fn parse_engine(name: &str) -> SearchEngine {
+    match name {
+        "bing" => SearchEngine::Bing,
+        "duckduckgo" => SearchEngine::DuckDuckGo,
+        "brave" => SearchEngine::Brave,
+        "wikipedia" => SearchEngine::Wikipedia,
+        "youtube" => SearchEngine::YouTube,
+        "amazon" => SearchEngine::Amazon,
+        "ai" => SearchEngine::AiSearch,
+        _ => SearchEngine::Google,
+    }
+}
+
 fn urlencode(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
