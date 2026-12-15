@@ -10,6 +10,21 @@
 </head>
 <body>
 <div class="win">
+  <div class="stage">
+    <aside class="side" id="side" hidden>
+      <div class="side-cap">お気に入り</div>
+      <button class="srow" data-url="https://www.apple.com/jp/"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=apple.com&sz=64" alt=""><span>Apple (日本)</span></button>
+      <button class="srow" data-url="https://github.com"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=github.com&sz=64" alt=""><span>GitHub</span></button>
+      <button class="srow" data-url="https://developer.apple.com/design/"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=developer.apple.com&sz=64" alt=""><span>Human Interface Guidelines</span></button>
+      <button class="srow" data-url="https://qiita.com/"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=qiita.com&sz=64" alt=""><span>Qiita</span></button>
+      <div class="side-cap sub">リーディングリスト</div>
+      <button class="srow" data-url="https://webkit.org/blog/"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=webkit.org&sz=64" alt=""><span>WebKit Blog</span></button>
+      <button class="srow" data-url="https://ja.wikipedia.org/"><img class="s-ico" src="https://www.google.com/s2/favicons?domain=ja.wikipedia.org&sz=64" alt=""><span>Wikipedia</span></button>
+      <div class="side-foot">Fafarin</div>
+    </aside>
+    <main class="content"><iframe id="view" src="../start/index.html?ui=safari" title="Web ページ"></iframe></main>
+    <div class="overview" id="overview" hidden></div>
+  </div>
 
   <header class="tb">
     <div class="tl">
@@ -17,84 +32,30 @@
       <button class="tl-dot tl-min" id="win-min" tabindex="-1" aria-label="最小化"></button>
       <button class="tl-dot tl-zoom" id="win-zoom" tabindex="-1" aria-label="拡大/縮小"></button>
     </div>
-    <div class="tb-nav">
-      <button class="tb-btn" id="btn-side" title="サイドバーの表示/非表示">
-        <svg viewBox="0 0 20 20"><rect x="2.4" y="3.8" width="15.2" height="12.4" rx="3"/><path d="M8.2 3.8v12.4"/></svg>
-      </button>
-      <button class="tb-btn" id="btn-back" title="戻る">
-        <svg viewBox="0 0 20 20"><path d="M12.6 4.4 7 10l5.6 5.6"/></svg>
-      </button>
-      <button class="tb-btn" id="btn-fwd" title="進む">
-        <svg viewBox="0 0 20 20"><path d="M7.4 4.4 13 10l-5.6 5.6"/></svg>
-      </button>
+    <button class="glass" id="btn-side" title="サイドバーの表示/非表示">
+      <svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="3"/><path d="M8.6 4v12"/></svg>
+      <svg class="chev" viewBox="0 0 10 6"><path d="M1.5 1.2 5 4.6l3.5-3.4"/></svg>
+    </button>
+    <div class="glass seg">
+      <button id="btn-back" title="戻る"><svg viewBox="0 0 20 20"><path d="M12.6 4.4 7 10l5.6 5.6"/></svg></button>
+      <i class="seg-sep"></i>
+      <button id="btn-fwd" title="進む"><svg viewBox="0 0 20 20"><path d="M7.4 4.4 13 10l-5.6 5.6"/></svg></button>
     </div>
-
-    <form class="pill" id="addr" autocomplete="off">
-      <span class="pill-lock"><svg viewBox="0 0 20 20"><rect x="5.4" y="9.4" width="9.2" height="7.2" rx="2"/><path d="M7.6 9.4V7.5a2.4 2.4 0 0 1 4.8 0v1.9"/></svg></span>
-      <input id="url-input" spellcheck="false" placeholder="検索またはウェブサイトのアドレスを入力" aria-label="アドレスと検索">
-      <button type="button" class="pill-reload" id="btn-reload" title="再読み込み">
-        <svg viewBox="0 0 20 20"><path d="M16.4 10a6.4 6.4 0 1 1-1.9-4.5"/><path d="M16.6 3.6v3.2h-3.2"/></svg>
-      </button>
+    <form class="glass pill" id="addr" autocomplete="off">
+      <svg class="mag" viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5"/><path d="M12.4 12.4l3.6 3.6"/></svg>
+      <input id="url-input" spellcheck="false" placeholder="検索またはウェブサイト名を入力" aria-label="アドレスと検索">
+      <button type="button" class="pill-reload" id="btn-reload" title="再読み込み"><svg viewBox="0 0 20 20"><path d="M16.4 10a6.4 6.4 0 1 1-1.9-4.5"/><path d="M16.6 3.6v3.2h-3.2"/></svg></button>
     </form>
-
-    <div class="tb-actions">
-      <button class="tb-btn" id="btn-share" title="共有">
-        <svg viewBox="0 0 20 20"><path d="M10 3.4v8.6M6.8 6.4 10 3.2l3.2 3.2"/><path d="M6.6 9.6h-.9a2 2 0 0 0-2 2v3.7a2 2 0 0 0 2 2h8.6a2 2 0 0 0 2-2v-3.7a2 2 0 0 0-2-2h-.9"/></svg>
-      </button>
-      <button class="tb-btn" id="btn-newtab" title="新しいタブ">
-        <svg viewBox="0 0 20 20"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg>
-      </button>
-      <button class="tb-btn" id="btn-overview" title="タブの概要">
-        <svg viewBox="0 0 20 20"><rect x="3.2" y="3.2" width="5.9" height="5.9" rx="1.6"/><rect x="10.9" y="3.2" width="5.9" height="5.9" rx="1.6"/><rect x="3.2" y="10.9" width="5.9" height="5.9" rx="1.6"/><rect x="10.9" y="10.9" width="5.9" height="5.9" rx="1.6"/></svg>
-      </button>
+    <div class="tabs" id="tabs"></div>
+    <div class="glass grp">
+      <button id="btn-dl" title="ダウンロード"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="M10 6.6v5.2M7.8 9.8 10 12l2.2-2.2"/></svg></button>
+      <button id="btn-share" title="共有"><svg viewBox="0 0 20 20"><path d="M10 3.4v8.6M6.8 6.4 10 3.2l3.2 3.2"/><path d="M6.6 9.6h-.9a2 2 0 0 0-2 2v3.7a2 2 0 0 0 2 2h8.6a2 2 0 0 0 2-2v-3.7a2 2 0 0 0-2-2h-.9"/></svg></button>
+      <button id="btn-newtab" title="新しいタブ"><svg viewBox="0 0 20 20"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg></button>
+      <button id="btn-overview" title="タブの概要"><svg viewBox="0 0 20 20"><rect x="7.4" y="3.4" width="9.2" height="9.2" rx="2.4"/><path d="M12.6 12.6v1.8a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2V9.6a2.2 2.2 0 0 1 2.2-2.2h1.8"/></svg></button>
     </div>
   </header>
-
-  <div class="strip">
-    <div class="strip-tabs" id="tabs"></div>
-    <button class="strip-new" id="tab-new" title="新しいタブ">
-      <svg viewBox="0 0 20 20"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg>
-    </button>
-  </div>
-
-  <div class="main">
-    <aside class="side" id="side" hidden>
-      <div class="side-scroll">
-        <div class="side-cap">お気に入り</div>
-        <button class="srow" data-url="https://www.apple.com/jp/">
-          <span class="t-fav" style="background:#1f1f1f"></span><span class="t-title">Apple (日本)</span>
-        </button>
-        <button class="srow" data-url="https://github.com">
-          <span class="t-fav" style="background:#24292f"></span><span class="t-title">GitHub</span>
-        </button>
-        <button class="srow" data-url="https://developer.apple.com/design/">
-          <span class="t-fav" style="background:#1f6ff2"></span><span class="t-title">Human Interface Guidelines</span>
-        </button>
-        <button class="srow" data-url="https://qiita.com/">
-          <span class="t-fav" style="background:#4cb04a"></span><span class="t-title">Qiita</span>
-        </button>
-        <div class="side-cap sub">リーディングリスト</div>
-        <button class="srow" data-url="https://webkit.org/blog/">
-          <span class="t-fav" style="background:#3f78c8"></span><span class="t-title">WebKit Blog</span>
-        </button>
-        <button class="srow" data-url="https://ja.wikipedia.org/">
-          <span class="t-fav" style="background:#4a5057"></span><span class="t-title">Wikipedia</span>
-        </button>
-      </div>
-      <div class="side-foot">Fafarin</div>
-    </aside>
-
-    <main class="content">
-      <iframe id="view" src="../start/index.html?ui=safari" title="Web ページ"></iframe>
-    </main>
-
-    <div class="overview" id="overview" hidden></div>
-  </div>
-
 </div>
-
 <div class="toast" id="toast"></div>
-
 <script src="bridge.js"></script>
 <script src="tabs-core.js"></script>
 <script src="safari.js"></script>
