@@ -1,5 +1,6 @@
 //! tao ウィンドウ + wry Webview の起動とイベント配線（tao クラシック API）
 
+use crate::extensions;
 use crate::files;
 use crate::inject;
 use crate::rpc;
@@ -30,6 +31,8 @@ pub struct State {
     pub content: Option<WebView>,
     pub browser: Browser,
     pub cfg: EngineConfig,
+    /// インストール済み拡張機能（起動時に data_dir/extensions から読み込む）
+    pub exts: Vec<extensions::InstalledExt>,
     /// Linux（WebKitGTK）向けに WebContext を Webview と同じ期間生存させる
     pub ctx: Option<WebContext>,
 }
@@ -59,6 +62,7 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
         content: None,
         browser,
         cfg,
+        exts: Vec::new(),
         ctx: None,
     };
     state
@@ -67,6 +71,9 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
             tracing::error!(err = %format!("{e:#}"), "初期化失敗");
             e
         })?;
+    // インストール済み拡張機能を読み込む（失敗時は空のまま続行）
+    state.exts = extensions::load_installed(&state.cfg.data_dir);
+    tracing::info!(count = state.exts.len(), "拡張機能を読み込み");
 
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -114,14 +121,19 @@ impl State {
             .context("ウィンドウ生成に失敗")?;
 
         let data_dir = self.cfg.data_dir.clone();
+        let exts_dir = data_dir.join("extensions");
         let mut ctx = WebContext::new(Some(data_dir.join("webview")));
 
         // ---- シェル UI（全ウィンドウ・自動リサイズ） ----
         let bundle = self.cfg.ui_bundle_dir.clone();
+        let bundle_sh = bundle.clone();
+        let exts_sh = exts_dir.clone();
         let proxy_sh = proxy.clone();
         let shell_url = native_url(&self.cfg.shell_url);
         let shell = WebViewBuilder::new_with_web_context(&mut ctx)
-            .with_custom_protocol("fafarin".into(), move |_, req| files::serve(&bundle, req))
+            .with_custom_protocol("fafarin".into(), move |_, req| {
+                files::serve_ext(&bundle_sh, &exts_sh, req)
+            })
             .with_navigation_handler(|u| {
                 u.starts_with("fafarin://") || u.contains("fafarin.localhost")
             })
@@ -134,7 +146,8 @@ impl State {
             .context("シェル Webview 生成に失敗")?;
 
         // ---- コンテンツ（実サイト・子 Webview） ----
-        let bundle2 = self.cfg.ui_bundle_dir.clone();
+        let bundle2 = bundle;
+        let exts_c = exts_dir;
         let proxy_c = proxy.clone();
         let proxy_pl = proxy.clone();
         let proxy_t = proxy.clone();
@@ -146,8 +159,12 @@ impl State {
             _ => 52.0,
         };
         let content = WebViewBuilder::new_with_web_context(&mut ctx)
-            .with_custom_protocol("fafarin".into(), move |_, req| files::serve(&bundle2, req))
+            .with_custom_protocol("fafarin".into(), move |_, req| {
+                files::serve_ext(&bundle2, &exts_c, req)
+            })
             .with_initialization_script(inject::CONTENT_SCRIPT)
+            // Edg トークンなしの Chrome UA（ストアの「Microsoft Edge」誘導を防ぐ）
+            .with_user_agent(extensions::CHROME_UA)
             .with_ipc_handler(move |req| {
                 let _ = proxy_c.send_event(AppEvent::ContentIpc(req.body().clone()));
             })
@@ -209,6 +226,33 @@ impl State {
                     rpc::deliver(w, inner_id, res);
                 }
             }
+            Some("ctx") => {
+                // コンテンツ側の右クリック → シェルの Mac 風メニューへ転送。
+                // clientX/Y は子 Webview 内座標のため、報告済み geometry を
+                // 加算してシェル座標へ変換する。
+                let x = outer.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let y = outer.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let (gx, gy) = self
+                    .browser
+                    .geom
+                    .map(|g| (g.0, g.1))
+                    .unwrap_or((0.0, 52.0));
+                let ev = serde_json::json!({
+                    "type": "ctxmenu",
+                    "x": gx + x,
+                    "y": gy + y,
+                    "href": outer.get("href").and_then(|v| v.as_str()).unwrap_or(""),
+                    "src": outer.get("src").and_then(|v| v.as_str()).unwrap_or(""),
+                    "text": outer.get("text").and_then(|v| v.as_str()).unwrap_or(""),
+                });
+                if let Some(s) = self.shell.as_ref() {
+                    let js = format!(
+                        "window.__fafarinEvent({})",
+                        serde_json::to_string(&ev).unwrap_or_else(|_| "null".into())
+                    );
+                    let _ = s.evaluate_script(js.as_str());
+                }
+            }
             Some("page") => {
                 let title = outer
                     .get("title")
@@ -242,6 +286,8 @@ impl State {
                 let js = "window.__fafarinGrab && window.__fafarinGrab()";
                 let _ = c.evaluate_script(js);
             }
+            // インストール済み拡張機能のコンテンツスクリプトを注入
+            self.inject_extensions(url);
             return;
         }
         if !tabs::is_start(url) {
@@ -252,6 +298,41 @@ impl State {
                 t.push_hist(url);
             }
             rpc::emit_tabs(self);
+        }
+    }
+
+    /// content_scripts.matches に合致する拡張機能の JS / CSS を注入する。
+    /// chrome シム → JS → CSS（style 要素）の順。
+    fn inject_extensions(&self, url: &str) {
+        if self.exts.is_empty() {
+            return;
+        }
+        if let Some(c) = self.content.as_ref() {
+            for ext in &self.exts {
+                if !ext.enabled {
+                    continue;
+                }
+                let hit = ext
+                    .matches
+                    .iter()
+                    .any(|m| extensions::match_url(m, url));
+                if !hit {
+                    continue;
+                }
+                let _ = c.evaluate_script(extensions::shim_script(&ext.id).as_str());
+                for js in &ext.js {
+                    let _ = c.evaluate_script(js.as_str());
+                }
+                for css in &ext.css {
+                    if let Ok(esc) = serde_json::to_string(css) {
+                        let js = format!(
+                            "(function(){{var s=document.createElement('style');s.textContent={};(document.head||document.documentElement).appendChild(s);}})();",
+                            esc
+                        );
+                        let _ = c.evaluate_script(js.as_str());
+                    }
+                }
+            }
         }
     }
 
@@ -276,11 +357,6 @@ impl State {
         if !url.starts_with("http://") && !url.starts_with("https://") {
             return;
         }
-        let id = self.browser.open_tab(Some(url.to_string()));
-        if let Some(t) = self.browser.tabs.iter().find(|t| t.id == id) {
-            let u = t.url.clone();
-            rpc::load_active(self, &u);
-        }
-        rpc::emit_tabs(self);
+        rpc::open_url_new_tab(self, url);
     }
 }
