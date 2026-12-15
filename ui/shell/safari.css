@@ -10,6 +10,9 @@
   --glass: rgba(255,255,255,.55);
   --glass-brd: rgba(255,255,255,.65);
   --hairline: rgba(0,0,0,.09);
+  /* ネイティブモード（子 WebView 配置）で参照する寸法 */
+  --tb-h: 52px;
+  --side-w: 232px;
 }
 
 body { background: #c9cdd3; }
@@ -24,7 +27,7 @@ body { background: #c9cdd3; }
 
 /* ── 工具バー 52px（コンテンツ上に浮くガラス） ── */
 .tb {
-  position: absolute; top: 0; left: 0; right: 0; height: 52px;
+  position: absolute; top: 0; left: 0; right: 0; height: var(--tb-h);
   z-index: 30;
   display: flex; align-items: center; gap: 8px;
   padding: 0 10px 0 16px;

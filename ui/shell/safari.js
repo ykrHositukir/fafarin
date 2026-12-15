@@ -17,18 +17,24 @@
 
   /* ネイティブモード: iframe をプレースホルダーへ置換し、コンテンツ領域を
      Rust へ報告（子 WebView がその矩形に配置される）。フレームレス
-     ウィンドウの余白ドラッグもここで配線する。 */
+     ウィンドウの余白ドラッグもここで配線する。
+     ※ geometry は「ツールバーの下・（サイドバー開時は）サイドバーの右」の
+       矩形を報告する。ウィンドウ全面を報告すると子 WebView がシェル全体を
+       覆い、タブバー / HUD が全て背面に隠れて見えなくなっていた。 */
+  let sendGeom = () => {};
   if (NATIVE) {
+    document.documentElement.classList.add("native");
     const ph = document.createElement("div");
     ph.id = "view";
     view.replaceWith(ph);
-    function sendGeom() {
+    sendGeom = function () {
       const el = document.getElementById("view");
       if (!el) return;
       const r = el.getBoundingClientRect();
       window.fafarin.invoke("ui.geometry",
         { x: r.left, y: r.top, w: r.width, h: r.height }).catch(() => {});
-    }
+    };
+    sendGeom(); /* 起動直後に即報告（仮置きの初期 bounds を直す） */
     window.addEventListener("resize", () => {
       sendGeom();
       setTimeout(sendGeom, 90);
@@ -58,12 +64,18 @@
   $("#btn-reload").addEventListener("click", () => Tabs.reload());
   $("#btn-newtab").addEventListener("click", () => Tabs.create());
 
-  /* サイドバー（既定では非表示・Safari と同じ） */
+  /* サイドバー（既定では非表示・Safari と同じ）
+     ネイティブモードでは、開いた分だけコンテンツ領域（子 WebView）を右へ
+     寄せる。寄せないとサイドバーは子 WebView の背面に隠れて見えない。 */
   const side = $("#side"), btnSide = $("#btn-side");
   btnSide.addEventListener("click", () => {
     side.hidden = !side.hidden;
     btnSide.classList.toggle("on", !side.hidden);
-    if (NATIVE) setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    document.documentElement.classList.toggle("side-open", NATIVE && !side.hidden);
+    if (NATIVE) {
+      sendGeom();
+      setTimeout(sendGeom, 260);
+    }
   });
   document.querySelectorAll(".srow[data-url]").forEach((b) => {
     b.addEventListener("click", () => Tabs.navigate(b.dataset.url));
@@ -78,7 +90,9 @@
     };
   });
 
-  /* タブオーバービュー */
+  /* タブオーバービュー
+     ネイティブモードでは表示中、子 WebView を隠す（ui.overlay）。
+     隠さないとオーバービューは子 WebView の背面に沈み何も見えない。 */
   const ov = $("#overview");
   const STAR = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="#4c4c4c" stroke-width="1.4" stroke-linejoin="round"><path d="M10 3.4l2.1 4.4 4.8.7-3.5 3.4.8 4.8L10 14.5l-4.2 2.2.8-4.8-3.5-3.4 4.8-.7z"/></svg>';
   function renderOverview() {
@@ -103,16 +117,20 @@
       name.textContent = isSt ? "スタートページ" : t.title;
       head.append(fav, name);
       card.append(head);
-      card.addEventListener("click", () => { ov.hidden = true; Tabs.activate(t); });
+      card.addEventListener("click", () => { setOverview(false); Tabs.activate(t); });
       ov.appendChild(card);
     });
   }
+  function setOverview(show) {
+    ov.hidden = !show;
+    if (NATIVE) window.fafarin.invoke("ui.overlay", { visible: show }).catch(() => {});
+  }
   $("#btn-overview").addEventListener("click", () => {
     renderOverview();
-    ov.hidden = !ov.hidden;
+    setOverview(ov.hidden);
   });
-  ov.addEventListener("click", (e) => { if (e.target === ov) ov.hidden = true; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") ov.hidden = true; });
+  ov.addEventListener("click", (e) => { if (e.target === ov) setOverview(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOverview(false); });
 
   /* ウィンドウ制御 → Rust */
   const rpc = (m) => { if (window.fafarin) window.fafarin.invoke(m, {}).catch(() => {}); };

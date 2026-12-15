@@ -24,11 +24,21 @@
       window.cefQuery({
         request: JSON.stringify(req),
         onSuccess: (raw) => {
-          const res = JSON.parse(raw);
           const p = pending.get(req.id);
           pending.delete(req.id);
           if (!p) return;
-          if (res.error) p.reject(new Error(res.error.message));
+          /* Rust 側 (deliver) は JSON を文字列ではなくオブジェクトリテラル
+             として評価して渡してくることがある。オブジェクトに対して
+             JSON.parse() すると SyntaxError になり、応答が永遠に resolve
+             せずタブが描画されないバグの原因だったため、両形式を受け付ける。 */
+          let res = null;
+          try { res = typeof raw === "string" ? JSON.parse(raw) : raw; }
+          catch (e) { p.reject(new Error("不正な RPC 応答: " + e)); return; }
+          if (!res || typeof res !== "object") {
+            p.reject(new Error("不正な RPC 応答ペイロード"));
+            return;
+          }
+          if (res.error) p.reject(new Error(res.error.message || "RPC error"));
           else p.resolve(res.result);
         },
         onFailure: (code, msg) => {

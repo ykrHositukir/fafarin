@@ -49,7 +49,7 @@
 
 /* ── サイドバー ── */
 .side {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 232px;
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--side-w, 232px);
   z-index: 20; display: flex; flex-direction: column;
   padding: 60px 10px 8px;
   background: rgba(240,240,243,.9);
@@ -103,6 +103,17 @@
 .ov-head .t-fav img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
 .ov-head .t-fav { display: inline-flex; }
 .ov-name { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── ネイティブモード（実コンテンツは Rust の子 WebView が描く） ──
+   シェル側の #view はプレースホルダー。子 WebView を「ツールバーの下」
+   「（サイドバー開時は）サイドバーの右」へ敷くため、geometry の基準に
+   なる領域を空ける。inset: 0 のままだと子 WebView がウィンドウ全面を
+   覆い、タブバー / HUD が背後に隠れて見えなくなっていた。 */
+html.native .content { top: var(--tb-h, 52px); }
+html.native.side-open .content { left: var(--side-w, 232px); }
+/* トーストはコンテンツ領域に置けない（子 WebView の背面になる）ため
+   ネイティブモードではツールバー帯の上に表示する */
+html.native .toast { top: 8px; bottom: auto; }
 
 /* ライト用スクロールバー */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
