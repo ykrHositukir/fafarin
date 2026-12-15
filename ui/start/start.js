@@ -1,4 +1,5 @@
-/* start.js — スタートページ配線（テーマ引継ぎ / パネル切替 / 検索 / ダイヤル / 換算） */
+/* start.js — スタートページ配線（テーマ引継ぎ / パネル切替 / 検索 / ダイヤル / 換算 /
+   設定ページ遷移 / Chrome 拡張の実インストール） */
 
 (function () {
   "use strict";
@@ -6,11 +7,18 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);
 
-  // ---- テーマ (?ui= をシェルから引き継ぐ・既定 vivaldi) ----
+  // ---- テーマ (?ui= をシェルから引き継ぐ・既定 safari / Vivaldi は設定からのみ切替) ----
   const params = new URLSearchParams(location.search);
   let ui = params.get("ui");
-  if (!["vivaldi", "safari", "original"].includes(ui)) ui = "vivaldi";
+  if (!["vivaldi", "safari", "original"].includes(ui)) ui = "safari";
   document.body.dataset.ui = ui;
+  // システムのダークモード追従（settings の scheme はシェル側で管理するためここは OS 値のみ）
+  function applyOsScheme() {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.body.dataset.scheme = dark;
+  }
+  applyOsScheme();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyOsScheme);
 
   // ---- トースト ----
   const toastEl = document.createElement("div");
@@ -28,9 +36,23 @@
     tTimer = setTimeout(() => (toastEl.hidden = true), 1600);
   };
 
+  // ---- 設定ページ遷移（ネイティブ: RPC / 単体開発: 相対 URL） ----
+  const SETTINGS_URL = "fafarin://localhost/settings/index.html";
+  function openSettings() {
+    let viaRpc = false;
+    try {
+      if (window.fafarin && window.fafarin.invoke && window.cefQuery) {
+        window.fafarin.invoke("tabs.navigate", { input: SETTINGS_URL }).catch(() => {});
+        viaRpc = true;
+      }
+    } catch (e) {}
+    if (!viaRpc) location.href = "../settings/index.html";
+  }
+
   // ---- ナビゲーション ----
   let storeLoaded = false;
   function showPanel(key) {
+    if (key === "settings") { openSettings(); return; }
     $$(".sp-navbtn").forEach((b) => b.classList.toggle("active", b.dataset.panel === key));
     $$(".panel").forEach((p) => p.classList.remove("active"));
     const panel = $(`#panel-${key}`);
@@ -175,31 +197,80 @@
     window.toast("最近閉じたタブを消去しました");
   });
   $(".s-icloud-item")?.addEventListener("click", () => window.toast("iCloud タブを開きます"));
+  $("#s-settings")?.addEventListener("click", openSettings);
   $("#s-customize")?.addEventListener("click", () => window.toast("スタートページのカスタマイズ"));
 
-  // ---- Chrome 拡張リスト ----
+  // ---- Chrome 拡張の実インストール（ext.install RPC / CRX ダウンロード + 展開） ----
   const CHROME_EXTS = [
-    ["uBlock Origin Lite", "効率的な広告ブロッカー（MV3 対応）", "#7d4698", "UL"],
-    ["Dark Reader", "すべてのサイトにダークモードを適用", "#1a6aff", "DR"],
-    ["Google 翻訳", "選択範囲をその場で翻訳", "#4a72f5", "翻"],
-    ["Tampermonkey", "ユーザースクリプトの管理", "#1e2a32", "TM"],
+    ["uBlock Origin Lite", "効率的な広告ブロッカー（MV3 対応）", "#7d4698", "UL", "ddkjiahejlhfcafbddmgiahcphecmpfh"],
+    ["Dark Reader", "すべてのサイトにダークモードを適用", "#1a6aff", "DR", "eimadpbcbfnmbkopoojfekhnkhdbieeh"],
+    ["Google 翻訳", "選択範囲をその場で翻訳", "#4a72f5", "翻", "aapbdbdomhkkpafbgklkkkpodmhlpkpi"],
+    ["Tampermonkey", "ユーザースクリプトの管理", "#1e2a32", "TM", "dhdgffkkebhmkfjojejmpbldmpobfkfo"],
   ];
   const list = $("#chrome-ext-list");
-  CHROME_EXTS.forEach(([name, desc, color, tag]) => {
+  let installedIds = [];
+  async function refreshInstalled() {
+    try {
+      const l = await window.fafarin?.invoke?.("ext.list");
+      installedIds = (Array.isArray(l) ? l : []).map((x) => x.id);
+    } catch (e) { installedIds = []; }
+  }
+  function extRow([name, desc, color, tag, id]) {
     const row = document.createElement("div");
     row.className = "ext-row";
     row.innerHTML = `<span class="ext-ico" style="background:${color}">${tag}</span>
       <div><div class="ext-name">${name}</div><div class="ext-desc">${desc}</div></div>
       <button class="ext-install">インストール</button>`;
-    row.querySelector(".ext-install").addEventListener("click", (e) => {
-      e.target.textContent = "インストール済み";
-      e.target.classList.add("done");
-      window.toast(`${name} をインストールしました`);
+    const btn = row.querySelector(".ext-install");
+    const markInstalled = () => {
+      btn.textContent = "インストール済み";
+      btn.classList.add("done");
+      btn.disabled = true;
+    };
+    if (installedIds.includes(id)) markInstalled();
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "インストール中…";
+      try {
+        await window.fafarin.invoke("ext.install", { id });
+        await refreshInstalled();
+        markInstalled();
+        window.toast(`${name} をインストールしました`);
+      } catch (e) {
+        btn.textContent = "再試行";
+        btn.disabled = false;
+        window.toast(`${name}: ${e && e.message ? e.message : "インストールに失敗しました"}`);
+      }
     });
-    list.appendChild(row);
+    return row;
+  }
+  async function renderChromeExts() {
+    await refreshInstalled();
+    list.innerHTML = "";
+    CHROME_EXTS.forEach((x) => list.appendChild(extRow(x)));
+  }
+  renderChromeExts();
+
+  const extInput = $("#ext-input");
+  $("#ext-install-btn").addEventListener("click", async () => {
+    const v = (extInput.value || "").trim();
+    if (!v) { window.toast("URL または ID を入力してください"); return; }
+    const btn = $("#ext-install-btn");
+    btn.disabled = true;
+    btn.textContent = "インストール中…";
+    try {
+      const ext = await window.fafarin.invoke("ext.install", { id: v });
+      window.toast(`${(ext && ext.name) || "拡張機能"} をインストールしました`);
+      extInput.value = "";
+      renderChromeExts();
+    } catch (e) {
+      window.toast(e && e.message ? e.message : "インストールに失敗しました");
+    }
+    btn.disabled = false;
+    btn.textContent = "URL からインストール";
   });
 
-  // ---- 付箋追加 ----
+  // ---- 付籤追加 ----
   $("#sticky-add").addEventListener("click", () => {
     const s = document.createElement("div");
     s.className = "sticky";

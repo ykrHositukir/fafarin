@@ -1,15 +1,16 @@
-<!-- fafarin://start/index.html — スタートページ（?ui=vivaldi 既定 / ?ui=safari） -->
+<!-- fafarin://start/index.html — スタートページ（?ui=safari 既定 / ?ui=vivaldi） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>スタートページ</title>
   <link rel="stylesheet" href="start.css">
   <link rel="stylesheet" href="start-vivaldi.css">
   <link rel="stylesheet" href="start-safari.css">
 </head>
-<body data-ui="vivaldi">
+<body data-ui="safari" data-scheme="light">
   <div class="sp-bg" id="sp-bg" aria-hidden="true"></div>
 
   <nav class="sp-nav" id="sp-nav" aria-label="クイックアクセス">
@@ -32,6 +33,10 @@
     <button class="sp-navbtn" data-panel="store" id="nav-store" title="ストア">
       <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8h12l-1.2 11a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
       <span class="sp-label">ストア</span>
+    </button>
+    <button class="sp-navbtn" data-panel="settings" id="nav-settings" title="ブラウザ設定">
+      <span class="sp-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.2-1.6l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.8-1.6L13 2h-2l-.6 2.8a7 7 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.1 1.1.2 1.6l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.8 1.6L11 22h2l.6-2.8a7 7 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6c.1-.5.2-1.1.2-1.6Z"/></svg></span>
+      <span class="sp-label">設定</span>
     </button>
   </nav>
 
@@ -150,6 +155,10 @@
           <button class="s-icloud-item" data-url="https://www.youtube.com">📱 (4) The Verge × Elon - YouTube</button>
         </div>
 
+        <button class="s-customize" id="s-settings">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.2-1.6l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.8-1.6L13 2h-2l-.6 2.8a7 7 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.1 1.1.2 1.6l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.8 1.6L11 22h2l.6-2.8a7 7 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6c.1-.5.2-1.1.2-1.6Z"/></svg>
+          ブラウザの設定…
+        </button>
         <button class="s-customize" id="s-customize">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.2-1.6l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.8-1.6L13 2h-2l-.6 2.8a7 7 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.1 1.1.2 1.6l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.8 1.6L11 22h2l.6-2.8a7 7 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6c.1-.5.2-1.1.2-1.6Z"/></svg>
           スタートページをカスタマイズ
@@ -165,7 +174,12 @@
 
     <!-- ▼ Chrome 拡張機能 -->
     <section class="panel" id="panel-chrome">
-      <p class="panel-hint">Chrome ウェブストアの拡張機能（Manifest V3）をインストールできます。</p>
+      <p class="panel-hint">Chrome ウェブストアの拡張機能（Manifest V2 / V3）を Fafarin のインストーラー経由でインストールできます。Microsoft Edge への誘導やダウンロードエラーは発生しません。</p>
+      <div style="display:flex;gap:8px;align-items:center;margin:2px 0 14px">
+        <input id="ext-input" placeholder="ストアの URL または拡張機能 ID を貼り付け" spellcheck="false"
+          style="flex:1;max-width:460px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.85);padding:0 10px;font-size:12.5px;outline:none">
+        <button id="ext-install-btn" style="height:30px;padding:0 14px;border-radius:8px;background:#0a84ff;color:#fff;font-size:12.5px;font-weight:600;border:none;cursor:pointer">URL からインストール</button>
+      </div>
       <div class="ext-list" id="chrome-ext-list"></div>
     </section>
 
