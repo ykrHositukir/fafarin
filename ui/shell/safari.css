@@ -1,21 +1,67 @@
-/* safari.css — Safari 26 (Tahoe) Liquid Glass 再現 パート1
-   Figma「Safari Browser Mockups Liquid Glass - macOS 26 Tahoe」準拠
-   ウィンドウ r26 / ガラス工具バー / トラフィックライト / 検索バー */
+/* safari.css — Safari 26/27 (macOS Tahoe) Liquid Glass 再現 パート1
+   Figma「macOS 27 Safari UI」(Light / Dark 2 モード変数) +
+   「Safari Browser Mockups Liquid Glass - macOS 26 Tahoe」準拠
+   ウィンドウ r26 / ガラス工具バー / トラフィックライト / 検索バー / 押下アニメーション */
 
 :root {
   --accent: #0a84ff;
   --fg: #1d1d1f;
   --ico: #4c4c4c;
-  --ico-2: #808080;
+  --ico-2: #86868b;
   --glass: rgba(255,255,255,.55);
   --glass-brd: rgba(255,255,255,.65);
-  --hairline: rgba(0,0,0,.09);
+  --tb-bg: rgba(255,255,255,.62);
+  --tb-line: rgba(0,0,0,.07);
+  --sep: #d6d6d9;
+  --tab-active: rgba(255,255,255,.78);
+  --tab-active-line: rgba(255,255,255,.8);
+  --side-bg: rgba(240,240,243,.9);
+  --side-line: rgba(0,0,0,.08);
+  --side-ink: #6e6e73;
+  --side-seg: rgba(120,120,128,.14);
+  --ov-bg: rgba(242,242,245,.82);
+  --ov-card: #ffffff;
+  --ov-card-line: rgba(0,0,0,.07);
+  --win-bg: #c9cdd3;
+  --view-bg: #e8eaf0;
+  --menu-bg: rgba(246,246,248,.92);
+  --menu-line: rgba(0,0,0,.12);
+  --menu-hover: #0a84ff;
+  --pill-focus: rgba(255,255,255,.85);
+  --press: rgba(0,0,0,.08);
+  --hover: rgba(0,0,0,.05);
   /* ネイティブモード（子 WebView 配置）で参照する寸法 */
   --tb-h: 52px;
   --side-w: 232px;
 }
+html[data-scheme="dark"] {
+  color-scheme: dark;
+  --fg: #f2f2f5;
+  --ico: #cfcfd4;
+  --ico-2: #8d8d93;
+  --glass: rgba(255,255,255,.085);
+  --glass-brd: rgba(255,255,255,.16);
+  --tb-bg: rgba(36,36,38,.62);
+  --tb-line: rgba(255,255,255,.09);
+  --sep: #464649;
+  --tab-active: rgba(110,110,115,.42);
+  --tab-active-line: rgba(255,255,255,.18);
+  --side-bg: rgba(34,34,36,.92);
+  --side-line: rgba(255,255,255,.08);
+  --side-ink: #98989d;
+  --ov-bg: rgba(16,16,18,.86);
+  --ov-card: #2c2c2e;
+  --ov-card-line: rgba(255,255,255,.08);
+  --win-bg: #101012;
+  --view-bg: #1c1c1e;
+  --menu-bg: rgba(40,40,42,.94);
+  --menu-line: rgba(255,255,255,.14);
+  --pill-focus: rgba(255,255,255,.16);
+  --press: rgba(255,255,255,.14);
+  --hover: rgba(255,255,255,.07);
+}
 
-body { background: #c9cdd3; }
+body { background: var(--win-bg); }
 
 .win {
   background: transparent;
@@ -23,29 +69,45 @@ body { background: #c9cdd3; }
   box-shadow: 0 16px 48px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.18);
   overflow: hidden;
 }
+html[data-scheme="dark"] .win { box-shadow: 0 16px 48px rgba(0,0,0,.5), 0 0 0 .5px rgba(255,255,255,.14); }
 .stage { position: absolute; inset: 0; }
 
-/* ── 工具バー 52px（コンテンツ上に浮くガラス） ── */
+/* ── 工具バー 52px（Safari 1 モードでは下にタブバー 32px を追加し 84px） ── */
 .tb {
   position: absolute; top: 0; left: 0; right: 0; height: var(--tb-h);
   z-index: 30;
-  display: flex; align-items: center; gap: 8px;
-  padding: 0 10px 0 16px;
-  background: rgba(255,255,255,.62);
+  display: flex; flex-direction: column;
+  background: var(--tb-bg);
   -webkit-backdrop-filter: blur(30px) saturate(1.8);
   backdrop-filter: blur(30px) saturate(1.8);
-  box-shadow: 0 .5px 0 rgba(0,0,0,.07);
+  box-shadow: 0 .5px 0 var(--tb-line);
 }
+body[data-mode="safari1"] { --tb-h: 84px; }
+.tb-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 16px; }
 
-/* ── トラフィックライト（Figma: 14px / 間隔 9） ── */
+/* ── トラフィックライト（Figma: 14px / 間隔 9 / ホバーでグリフ表示） ── */
 .tl { display: flex; gap: 9px; margin-right: 12px; }
-.tl-dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.1); }
+.tl-dot {
+  position: relative; width: 14px; height: 14px; border-radius: 50%;
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12);
+  transition: filter .12s, transform .16s cubic-bezier(.34,1.56,.64,1);
+}
 .tl-close { background: #ff736a; }
 .tl-min   { background: #febc2e; }
 .tl-zoom  { background: #19c332; }
-.tl-dot:active { filter: brightness(.85); }
+.tl-dot::after {
+  position: absolute; inset: 0; text-align: center;
+  font-family: "Segoe UI Symbol", "Segoe UI", sans-serif;
+  font-size: 9px; line-height: 14px; color: rgba(0,0,0,.55);
+  opacity: 0; transition: opacity .1s; pointer-events: none;
+}
+.tl-close::after { content: "\2715"; }
+.tl-min::after   { content: "\2212"; }
+.tl-zoom::after  { content: "\2922"; font-size: 8px; }
+.tl:hover .tl-dot::after { opacity: 1; }
+.tl-dot:active { filter: brightness(.8); transform: scale(.9); }
 
-/* ── Liquid Glass カプセル（Figma: h36 / r296 / すりガラス） ── */
+/* ── Liquid Glass カプセル（Figma: h36 / r296 / すりガラス + 押下ポップ） ── */
 .glass {
   flex: none; height: 36px;
   display: inline-flex; align-items: center;
@@ -53,8 +115,15 @@ body { background: #c9cdd3; }
   background: var(--glass);
   box-shadow: inset 0 0 0 .5px var(--glass-brd), 0 .5px 1.5px rgba(0,0,0,.1);
 }
-.glass button { height: 28px; min-width: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ico); transition: background .12s; }
-.glass button:active { background: rgba(0,0,0,.08); }
+.glass button {
+  height: 28px; min-width: 28px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ico);
+  transition: background .12s, color .12s,
+    transform .18s cubic-bezier(.34,1.56,.64,1);
+}
+.glass button:hover { background: var(--hover); }
+.glass button:active { transform: scale(.84); }
 .glass svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* サイドバー + プルダウン */
@@ -64,7 +133,7 @@ body { background: #c9cdd3; }
 
 /* 戻る / 進む（セグメント + 区切り線） */
 .seg { padding: 4px; gap: 8px; }
-.seg-sep { width: 1px; height: 20px; background: #e6e6e6; }
+.seg-sep { width: 1px; height: 20px; background: var(--sep); }
 .seg button { padding: 0 5px; }
 
 /* ── 検索バー（Figma: h36 / 虫眼鏡 + 中央テキスト + 再読み込み） ── */
@@ -75,12 +144,13 @@ body { background: #c9cdd3; }
   padding: 0 6px 0 12px;
   gap: 7px;
   overflow: hidden;
+  transition: background .15s;
 }
 .pill .mag { flex: none; width: 13px; height: 13px; color: var(--ico-2); stroke-width: 1.7; }
 .pill input {
   flex: 1; min-width: 0; height: 100%;
   background: transparent; border: none; outline: none;
-  color: var(--ico); font-size: 13px; font-weight: 510;
+  color: var(--fg); font-size: 13px; font-weight: 510;
   text-align: left;
   caret-color: var(--accent);
 }
@@ -92,10 +162,11 @@ body { background: #c9cdd3; }
   color: var(--ico-2);
 }
 .pill-reload svg { width: 14px; height: 14px; stroke-width: 1.7; }
-.pill-reload:hover { background: rgba(0,0,0,.07); color: var(--ico); }
-.pill:focus-within { background: rgba(255,255,255,.85); }
+.pill-reload:hover { background: var(--press); color: var(--fg); }
+.pill-reload:active { transform: scale(.86); }
+.pill:focus-within { background: var(--pill-focus); }
 
-/* ── 右端ボタン群（Figma: 4 個の円形ボタン） ── */
+/* ── 右端ボタン群（拡張機能を一番左に + 共有 / 新規タブ / タブ概要） ── */
 .grp { margin-left: auto; padding: 4px; gap: 4px; }
 .grp button { width: 28px; }
 
