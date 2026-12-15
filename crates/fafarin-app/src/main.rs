@@ -21,6 +21,15 @@ pub struct Settings {
     /// 既定検索エンジン（既定: Google）
     #[serde(default)]
     pub default_search_engine: String,
+    /// ツールバー構成 "safari2"（タブ統合・既定） | "safari1"（下段タブバー）
+    #[serde(default)]
+    pub toolbar: String,
+    /// カラースキーム "system"（既定） | "light" | "dark"
+    #[serde(default)]
+    pub scheme: String,
+    /// スタートページ "fafarin"（既定） | "vivaldi"（設定からのみ切替）
+    #[serde(default)]
+    pub startup: String,
 }
 
 impl Default for Settings {
@@ -28,6 +37,9 @@ impl Default for Settings {
         Self {
             ui_theme: "safari".into(),
             default_search_engine: "google".into(),
+            toolbar: "safari2".into(),
+            scheme: "system".into(),
+            startup: "fafarin".into(),
         }
     }
 }
@@ -57,14 +69,34 @@ fn main() -> Result<()> {
         "vivaldi" | "original" => settings.ui_theme.clone(),
         _ => "safari".to_string(),
     };
+    // スタートページ種別: テーマが Safari のときだけ設定の startup を反映する
+    // （Vivaldi テーマならスタートページも Vivaldi になる）。既定は Fafarin
+    // スタートなので、Vivaldi で起動することは設定で明示したときのみ。
+    let start_ui = if theme == "safari" && settings.startup == "vivaldi" {
+        "vivaldi".to_string()
+    } else {
+        theme.clone()
+    };
     let config = EngineConfig {
         ui_bundle_dir: bundle,
         data_dir,
         settings: EngineSettings {
             theme: theme.clone(),
             search_engine: settings.default_search_engine.clone(),
+            toolbar: match settings.toolbar.as_str() {
+                "safari1" | "safari2" => settings.toolbar.clone(),
+                _ => "safari2".to_string(),
+            },
+            scheme: match settings.scheme.as_str() {
+                "light" | "dark" | "system" => settings.scheme.clone(),
+                _ => "system".to_string(),
+            },
+            startup: match settings.startup.as_str() {
+                "fafarin" | "vivaldi" | "custom" => settings.startup.clone(),
+                _ => "fafarin".to_string(),
+            },
         },
-        start_url: format!("fafarin://localhost/start/index.html?ui={}", theme),
+        start_url: format!("fafarin://localhost/start/index.html?ui={}", start_ui),
         shell_url: format!("fafarin://localhost/shell/index.html?ui={}", theme),
     };
     fafarin_engine::run(config)
