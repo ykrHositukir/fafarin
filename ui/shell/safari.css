@@ -1,38 +1,39 @@
-/* safari.css — Safari 26 (macOS Tahoe) Liquid Glass 再現 パート1
-   ウィンドウ / ツールバー 52px / トラフィックライト / アドレスピル 36px
-   寸法・配色は承認済み safari26.theme.json（参照画像準拠） */
+/* safari.css — macOS Safari (Big Sur / Monterey) ライト再現 パート1
+   ウィンドウ / ツールバー 52px / トラフィックライト / アドレスバー
+   Figma「Safari Desktop Template」準拠 */
 
 :root {
   --accent: #0a84ff;
-  --fg: #f2f2f7;
-  --fg-2: rgba(255,255,255,.62);
-  --fg-3: rgba(255,255,255,.4);
-  --glass: rgba(38,38,52,.72);
-  --edge: rgba(255,255,255,.16);
-  --hairline: rgba(255,255,255,.09);
-  --hover: rgba(255,255,255,.08);
+  --fg: #1d1d1f;
+  --fg-2: #6e6e73;
+  --fg-3: #aeaeb2;
+  --bar: #f4f4f5;
+  --edge: rgba(0,0,0,.09);
+  --hairline: rgba(0,0,0,.14);
+  --hover: rgba(0,0,0,.06);
+  --field: #e5e5e7;
 }
 
-body { background: linear-gradient(160deg,#262637 0%,#1c1c2a 46%,#14141f 100%); }
+body { background: #dfe1e6; }
 
 .win {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(26px) saturate(1.6);
-  backdrop-filter: blur(26px) saturate(1.6);
+  background: var(--bar);
   border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 24px 80px rgba(0,0,0,.55);
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.22), 0 24px 70px rgba(0,0,0,.35);
+  overflow: hidden;
 }
 
 /* ── ツールバー 52px ───────────────────────────── */
 .tb {
   flex: none; height: 52px;
-  display: flex; align-items: center; gap: 10px;
-  padding: 0 14px 0 20px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px 0 18px;
+  background: var(--bar);
   position: relative; z-index: 30;
 }
 
-.tl { display: flex; gap: 8px; margin-right: 4px; }
-.tl-dot { width: 12px; height: 12px; border-radius: 50%; }
+.tl { display: flex; gap: 8px; margin-right: 6px; }
+.tl-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.18); }
 .tl-close { background: #ff5f57; }
 .tl-min   { background: #febc2e; }
 .tl-zoom  { background: #28c840; }
@@ -40,39 +41,39 @@ body { background: linear-gradient(160deg,#262637 0%,#1c1c2a 46%,#14141f 100%); 
 
 .tb-nav, .tb-actions { display: flex; align-items: center; gap: 2px; }
 .tb-btn {
-  width: 30px; height: 30px; border-radius: 7px;
+  width: 30px; height: 28px; border-radius: 6px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--fg-2);
+  color: #5a5a5e;
   transition: background .12s, color .12s;
 }
 .tb-btn svg {
   width: 17px; height: 17px;
-  fill: none; stroke: currentColor; stroke-width: 1.6;
+  fill: none; stroke: currentColor; stroke-width: 1.5;
   stroke-linecap: round; stroke-linejoin: round;
 }
 .tb-btn:hover { background: var(--hover); color: var(--fg); }
-.tb-btn:active { background: rgba(255,255,255,.14); }
-.tb-btn.on { color: var(--accent); background: rgba(10,132,255,.16); }
+.tb-btn:active { background: rgba(0,0,0,.11); }
+.tb-btn.on { color: var(--accent); }
 
-/* ── アドレスピル（Liquid Glass 浮遊ピル） ── */
+/* ── アドレスバー（丸角フィールド・中央） ─────────── */
 .pill {
-  flex: 1; min-width: 0; height: 36px;
+  flex: 1 1 auto; min-width: 0; height: 30px;
+  max-width: 620px;
+  margin: 0 auto;
   display: flex; align-items: center;
-  background: rgba(255,255,255,.14);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--edge);
-  border-radius: 18px;
+  background: var(--field);
+  border: none;
+  border-radius: 7px;
   overflow: hidden;
-  transition: background .18s, border-color .18s;
+  transition: background .15s, box-shadow .15s;
 }
-.pill:focus-within { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.28); }
+.pill:focus-within { background: #fff; box-shadow: 0 0 0 3.5px rgba(10,132,255,.4); }
 .pill-lock {
-  flex: none; width: 34px;
+  flex: none; width: 30px;
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--fg-2);
 }
-.pill-lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.pill-lock svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pill input {
   flex: 1; min-width: 0; height: 100%;
   background: transparent; border: none; outline: none;
@@ -80,18 +81,25 @@ body { background: linear-gradient(160deg,#262637 0%,#1c1c2a 46%,#14141f 100%); 
   text-align: center;
   caret-color: var(--accent);
 }
-.pill input::placeholder { color: var(--fg-3); }
+.pill input::placeholder { color: var(--fg-2); }
 .pill input:focus { text-align: left; }
 .pill-reload {
-  flex: none; width: 30px; height: 28px; margin-right: 3px; border-radius: 6px;
+  flex: none; width: 28px; height: 26px; margin-right: 2px; border-radius: 6px;
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--fg-2);
 }
 .pill-reload svg {
-  width: 15px; height: 15px;
+  width: 14px; height: 14px;
   fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round;
 }
-.pill-reload:hover { background: var(--hover); color: var(--fg); }
+.pill-reload:hover { background: rgba(0,0,0,.07); color: var(--fg); }
 
-/* ── 本体 ── */
+/* ── 本体 ─────────────────────────────────────── */
 .main { flex: 1; display: flex; min-height: 0; position: relative; }
+
+/* Safari の字体（SF Pro 相当に寄せる） */
+body {
+  font-family: -apple-system, "SF Pro Text", "SF Pro", "Helvetica Neue",
+    "Liberation Sans", "Segoe UI Variable", "Segoe UI",
+    "Noto Sans CJK JP", "Meiryo", "Yu Gothic UI", sans-serif;
+}
