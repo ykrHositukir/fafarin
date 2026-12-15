@@ -1,21 +1,19 @@
-/* tabs-core.js — Fafarin shell 共用タブエンジン（Safari / Vivaldi 両テーマから使用）
-   行生成 / 切替 / 閉じる / URL 正規化 / iframe ナビ / toast */
-
+/* tabs-core.js — Fafarin 共用タブエンジン（実ファビコン / タブ生成 / 切替 / ナビ） */
 (function () {
   "use strict";
-
-  const COLORS = ["#e0534b", "#d97f2f", "#4e9d58", "#3f78c8", "#8a63d2", "#2f9e9e", "#c9527e", "#6e7b8a"];
-
+  const COLORS = ["#e0534b", "#d97f2f", "#4e9d58", "#3f78c8", "#8a63d2", "#2f9e9e", "#c9527e"];
   function favColor(seed) {
     let h = 0;
     for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
     return COLORS[h % COLORS.length];
   }
-
   function hostOf(url) {
     try { return new URL(url).host.replace(/^www\./, ""); } catch (e) { return ""; }
   }
-
+  function faviconOf(url) {
+    const h = hostOf(url);
+    return h ? "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(h) + "&sz=64" : "";
+  }
   function normalize(input) {
     const q = (input || "").trim();
     if (!q) return null;
@@ -23,11 +21,6 @@
     if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(q)) return "https://" + q;
     return "https://www.google.com/search?q=" + encodeURIComponent(q);
   }
-
-  function titleFromUrl(url) {
-    return hostOf(url) || url;
-  }
-
   function toast(msg) {
     const el = document.getElementById("toast");
     if (!el) return;
@@ -36,74 +29,65 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove("show"), 1700);
   }
-
-  function initialOf(t) {
-    return (t.title || "•").trim().charAt(0).toUpperCase() || "•";
+  const STAR = '<svg viewBox="0 0 20 20"><path d="M10 3.4l2.1 4.4 4.8.7-3.5 3.4.8 4.8L10 14.5l-4.2 2.2.8-4.8-3.5-3.4 4.8-.7z"/></svg>';
+  function makeFav(t, isStart) {
+    const s = document.createElement("span");
+    s.className = "t-fav";
+    if (isStart) { s.classList.add("t-star"); s.innerHTML = STAR; return s; }
+    const img = document.createElement("img");
+    img.onerror = () => {
+      const f = document.createElement("span");
+      f.className = "t-fav-letter";
+      f.textContent = (t.title || "•").trim().charAt(0).toUpperCase() || "•";
+      f.style.background = favColor(hostOf(t.url) || t.title);
+      s.replaceChildren(f);
+    };
+    img.src = faviconOf(t.url);
+    s.appendChild(img);
+    return s;
   }
-
-  function makeRow(t) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "tab" + (t.active ? " active" : "");
-    b.title = t.title;
-    const fav = document.createElement("span");
-    fav.className = "t-fav";
-    fav.textContent = initialOf(t);
-    const ti = document.createElement("span");
-    ti.className = "t-title";
-    ti.textContent = t.title;
-    const x = document.createElement("span");
-    x.className = "t-close";
-    x.textContent = "×";
-    b.append(fav, ti, x);
-    return b;
-  }
-
-  function refreshRow(t) {
-    t.row.title = t.title;
-    const fav = t.row.querySelector(".t-fav");
-    fav.textContent = initialOf(t);
-    fav.style.background = favColor(hostOf(t.url) || t.title);
-    t.row.querySelector(".t-title").textContent = t.title;
-  }
-
   function mount(cfg) {
-    const list = cfg.list;
-    const view = cfg.iframe;
-    const tabs = [];
+    const list = cfg.list, view = cfg.iframe, tabs = [];
     let active = null;
-
-    function setCount() { if (cfg.onCount) cfg.onCount(tabs.length); }
-
+    const isStart = (t) => t.url === cfg.startSrc;
+    const disp = (t) => isStart(t) ? "スタートページ" : t.title;
+    const setCount = () => { if (cfg.onCount) cfg.onCount(tabs.length); };
     function syncInput() {
       if (!cfg.urlInput) return;
-      const onStart = !active || active.url === cfg.startSrc;
-      cfg.urlInput.value = onStart ? "" : (hostOf(active.url) || active.url);
+      cfg.urlInput.value = !active || isStart(active) ? "" : (hostOf(active.url) || active.url);
     }
-
     function setActive(t) {
       if (active) { active.row.classList.remove("active"); active.active = false; }
-      active = t;
-      t.active = true;
-      t.row.classList.add("active");
+      active = t; t.active = true; t.row.classList.add("active");
       syncInput();
       if (cfg.onActive) cfg.onActive(t);
     }
-
+    function makeRow(t) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab" + (t.active ? " active" : "");
+      b.title = disp(t);
+      const ti = document.createElement("span");
+      ti.className = "t-title";
+      ti.textContent = disp(t);
+      const x = document.createElement("span");
+      x.className = "t-close";
+      x.innerHTML = '<svg viewBox="0 0 10 10"><path d="M2.2 2.2l5.6 5.6M7.8 2.2L2.2 7.8"/></svg>';
+      b.append(makeFav(t, isStart(t)), ti, x);
+      return b;
+    }
+    function refreshRow(t) {
+      t.row.title = disp(t);
+      t.row.querySelector(".t-fav").replaceWith(makeFav(t, isStart(t)));
+      t.row.querySelector(".t-title").textContent = disp(t);
+    }
     function activate(t) {
       setActive(t);
       try { view.src = t.url; } catch (e) {}
     }
-
     function create(opts) {
-      const t = {
-        id: tabs.length + 1,
-        title: (opts && opts.title) || "新しいタブ",
-        url: (opts && opts.url) || cfg.startSrc,
-        active: false
-      };
+      const t = { title: (opts && opts.title) || "スタートページ", url: (opts && opts.url) || cfg.startSrc, active: false };
       t.row = makeRow(t);
-      t.row.querySelector(".t-fav").style.background = favColor(hostOf(t.url) || t.title);
       t.row.addEventListener("click", (e) => {
         if (e.target.closest(".t-close")) { close(t); return; }
         if (t !== active) activate(t);
@@ -113,59 +97,47 @@
       setCount();
       return t;
     }
-
     function close(t) {
       if (tabs.length <= 1) { toast("最後のタブは閉じられません"); return; }
-      const i = tabs.indexOf(t);
-      const wasActive = active === t;
+      const i = tabs.indexOf(t), was = active === t;
       tabs.splice(i, 1);
       t.row.remove();
-      if (wasActive) activate(tabs[Math.max(0, i - 1)]);
+      if (was) activate(tabs[Math.max(0, i - 1)]);
       setCount();
     }
-
     function navigate(input) {
       const url = normalize(input);
       if (!url) return null;
       if (!active) create();
       active.url = url;
-      active.title = titleFromUrl(url);
+      active.title = hostOf(url) || url;
       refreshRow(active);
       try { view.src = url; } catch (e) {}
       syncInput();
       return url;
     }
-
     function reload() {
       try { view.contentWindow.location.reload(); }
-      catch (e) { const s = view.src; view.src = s; }
+      catch (e) {}
     }
-
     function step(dir) {
       try {
         const w = view.contentWindow;
         if (dir < 0) w.history.back(); else w.history.forward();
-      } catch (e) {
-        toast(dir < 0 ? "戻れる履歴がありません" : "進める履歴がありません");
-      }
-      if (window.fafarin) {
-        window.fafarin.invoke(dir < 0 ? "nav.back" : "nav.forward", {}).catch(() => {});
-      }
+      } catch (e) { toast(dir < 0 ? "戻る履歴がありません" : "進む履歴がありません"); }
+      if (window.fafarin) window.fafarin.invoke(dir < 0 ? "nav.back" : "nav.forward", {}).catch(() => {});
     }
-
-    const first = create({});
-    setActive(first);
+    setActive(create({}));
     try { view.src = cfg.startSrc; } catch (e) {}
-
-    return {
-      create, activate, close, navigate, reload,
-      back: () => step(-1),
-      fwd: () => step(1),
-      all: () => tabs.slice(),
-      activeTab: () => active,
-      count: () => tabs.length
-    };
+    window.addEventListener("message", (e) => {
+      const d = e.data;
+      if (!d || d.fafarin !== "navigate") return;
+      if (typeof d.input === "string" && d.input) navigate(d.input);
+      else if (typeof d.url === "string" && d.url) navigate(d.url);
+    });
+    return { create, activate, close, navigate, reload,
+      back: () => step(-1), fwd: () => step(1),
+      all: () => tabs.slice(), activeTab: () => active, count: () => tabs.length };
   }
-
-  window.TabsCore = { mount, normalize, toast, favColor };
+  window.TabsCore = { mount, normalize, toast, favColor, faviconOf, hostOf };
 })();
