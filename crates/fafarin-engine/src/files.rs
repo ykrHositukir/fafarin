@@ -1,13 +1,39 @@
-//! `fafarin://` カスタムプロトコル — ui_bundle/ の静的配信
+//! `fafarin://` カスタムプロトコル — ui_bundle/ と拡張機能フォルダの静的配信
 
 use http::{Request, Response};
 use std::borrow::Cow;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// リクエストパスに対応するファイルを返す。URL は
 ///   - Linux/macOS: fafarin://localhost/shell/index.html
 ///   - Windows:     http://fafarin.localhost/shell/index.html
 /// のいずれでも path 部分だけを見ればよい。
+///
+/// `/ext/<id>/...` は拡張機能フォルダ (exts_dir) からの配信に振り分ける。
+/// 拡張機能のアイコンや web_accessible_resources を UI / ページから参照可能にする。
+pub fn serve_ext(bundle: &PathBuf, exts_dir: &Path, req: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
+    let path = req.uri().path().to_string();
+    if let Some(rest) = path.strip_prefix("/ext/") {
+        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+        if segs.is_empty() || segs.iter().any(|s| *s == "..") {
+            return err_page(400, "不正なリクエストです");
+        }
+        let mut full = exts_dir.to_path_buf();
+        for seg in &segs {
+            full.push(seg);
+        }
+        if full.is_dir() {
+            full.push("index.html");
+        }
+        return match std::fs::read(&full) {
+            Ok(bytes) => file_resp(&full, bytes),
+            Err(_) => err_page(404, &format!("見つかりません: /{}", path.trim_start_matches('/'))),
+        };
+    }
+    serve(bundle, req)
+}
+
+/// 従来どおり ui_bundle/ 配下のみ配信する（テスト・単体利用用）。
 pub fn serve(bundle: &PathBuf, req: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
     let path = req.uri().path().to_string();
     let rel = path.trim_start_matches('/');
@@ -26,14 +52,18 @@ pub fn serve(bundle: &PathBuf, req: Request<Vec<u8>>) -> Response<Cow<'static, [
     }
 
     match std::fs::read(&full) {
-        Ok(bytes) => Response::builder()
-            .status(200)
-            .header("Content-Type", mime_of(&full))
-            .header("Cache-Control", "no-cache")
-            .body(Cow::Owned(bytes))
-            .unwrap(),
+        Ok(bytes) => file_resp(&full, bytes),
         Err(_) => err_page(404, &format!("見つかりません: /{}", rel)),
     }
+}
+
+fn file_resp(p: &Path, bytes: Vec<u8>) -> Response<Cow<'static, [u8]>> {
+    Response::builder()
+        .status(200)
+        .header("Content-Type", mime_of(p))
+        .header("Cache-Control", "no-cache")
+        .body(Cow::Owned(bytes))
+        .unwrap()
 }
 
 fn err_page(status: u16, msg: &str) -> Response<Cow<'static, [u8]>> {
@@ -105,5 +135,28 @@ mod tests {
         let dir = std::env::temp_dir().join("fafarin-trav");
         let req = Request::builder().uri("http://fafarin.localhost/../Cargo.toml").body(Vec::new()).unwrap();
         assert_eq!(serve(&dir, req).status(), 400);
+    }
+
+    #[test]
+    fn serves_extension_files() {
+        let bundle = std::env::temp_dir().join(format!("fafarin-bundle-{}", std::process::id()));
+        let exts = std::env::temp_dir().join(format!("fafarin-exts-{}", std::process::id()));
+        fs::create_dir_all(exts.join("abc").join("icons")).unwrap();
+        fs::write(exts.join("abc").join("icons").join("16.png"), b"PNG").unwrap();
+        let req = Request::builder()
+            .uri("http://fafarin.localhost/ext/abc/icons/16.png")
+            .body(Vec::new())
+            .unwrap();
+        let resp = serve_ext(&bundle, &exts, req);
+        assert_eq!(resp.status(), 200);
+        assert_eq!(resp.body().as_ref(), b"PNG");
+        // トラバーサルは拒否
+        let bad = Request::builder()
+            .uri("http://fafarin.localhost/ext/../secret.txt")
+            .body(Vec::new())
+            .unwrap();
+        assert_eq!(serve_ext(&bundle, &exts, bad).status(), 400);
+        let _ = fs::remove_dir_all(&bundle);
+        let _ = fs::remove_dir_all(&exts);
     }
 }

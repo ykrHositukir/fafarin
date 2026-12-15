@@ -2,7 +2,8 @@
 //!
 //! SHIM_CORE : cefQuery シム（bridge.js の JSON-RPC を window.ipc に橋渡し）
 //! SHELL_SHIM: SHIM_CORE + ネイティブモードフラグ
-//! CONTENT_SCRIPT: SHIM_CORE + タイトル / 実ファビコン抽出（子 Webview 用）
+//! CONTENT_SCRIPT: SHIM_CORE + タイトル / 実ファビコン抽出 +
+//!                 右クリック捕获（Mac 風コンテキストメニュー用・子 Webview 用）
 
 pub const SHIM_CORE: &str = r#"(function () {
   if (window.__fafarinShim) return;
@@ -85,6 +86,33 @@ pub const CONTENT_SCRIPT: &str = concat!(
     var hs = window.__fafarinHandlers || [];
     for (var i = 0; i < hs.length; i++) { try { hs[i](ev); } catch (e) {} }
   };
+  /* ---- 右クリック捕获: Chromium 既定メニューを抑止しシェルの Mac 風
+     メニューへ委譲する。テキスト欄（編集系メニューが必要な場所）は既定の
+     ままにする。 ---- */
+  document.addEventListener("contextmenu", function (e) {
+    try {
+      var t = e.target;
+      var editable = false;
+      try {
+        editable = !!t && (t.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
+      } catch (e2) { editable = false; }
+      if (editable) return;
+      e.preventDefault();
+      var a = null, img = null;
+      try {
+        if (t && t.closest) { a = t.closest("a[href]"); img = t.closest("img"); }
+      } catch (e3) {}
+      var sel = "";
+      try { sel = String(window.getSelection ? window.getSelection() : "").slice(0, 300); } catch (e4) {}
+      window.ipc.postMessage(JSON.stringify({
+        t: "ctx", x: e.clientX, y: e.clientY,
+        href: a && a.href ? a.href : "",
+        src: img && img.src ? img.src : "",
+        text: sel
+      }));
+    } catch (err) {}
+  }, true);
   function pickIcon() {
     try {
       var links = document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]');
@@ -123,3 +151,21 @@ pub const CONTENT_SCRIPT: &str = concat!(
 })();
 "#
 );
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn raw_strings_are_closed() {
+        // E0748 再発防止: 各スクリプトが期待どおりの内容を含むこと
+        assert!(SHIM_CORE.contains("window.cefQuery"));
+        assert!(SHELL_SHIM.contains("fafarinNative"));
+        assert!(CONTENT_SCRIPT.contains("__fafarinGrab"));
+    }
+
+    #[test]
+    fn content_script_captures_context_menu() {
+        assert!(CONTENT_SCRIPT.contains("contextmenu"));
+        assert!(CONTENT_SCRIPT.contains("\"ctx\""));
+        assert!(CONTENT_SCRIPT.contains("preventDefault"));
+    }
+}

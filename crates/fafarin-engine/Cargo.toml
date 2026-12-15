@@ -15,3 +15,6 @@ fafarin-search = { path = "../fafarin-search" }
 tao = "0.38"
 wry = "0.58"
 http = "1"
+# 拡張機能（CRX）のダウンロードと展開
+ureq = { version = "2", default-features = false, features = ["tls"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
