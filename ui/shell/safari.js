@@ -5,6 +5,7 @@
   const $ = (s) => document.querySelector(s);
   const view = $("#view");
   const START = "../start/index.html?ui=safari";
+  const NATIVE = !!(window.fafarinNative && window.fafarin);
 
   const Tabs = TabsCore.mount({
     list: $("#tabs"), iframe: view, urlInput: $("#url-input"), startSrc: START
@@ -13,6 +14,35 @@
   /* デモ表示（?demo=N で N 枚のスタートタブ） */
   const demo = parseInt(new URLSearchParams(location.search).get("demo") || "0", 10);
   for (let i = 0; i < demo; i++) Tabs.create({});
+
+  /* ネイティブモード: iframe をプレースホルダーへ置換し、コンテンツ領域を
+     Rust へ報告（子 WebView がその矩形に配置される）。フレームレス
+     ウィンドウの余白ドラッグもここで配線する。 */
+  if (NATIVE) {
+    const ph = document.createElement("div");
+    ph.id = "view";
+    view.replaceWith(ph);
+    function sendGeom() {
+      const el = document.getElementById("view");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      window.fafarin.invoke("ui.geometry",
+        { x: r.left, y: r.top, w: r.width, h: r.height }).catch(() => {});
+    }
+    window.addEventListener("resize", () => {
+      sendGeom();
+      setTimeout(sendGeom, 90);
+    });
+    setTimeout(sendGeom, 150);
+    setTimeout(sendGeom, 600);
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const t = e.target;
+      if (!t.closest || !t.closest("[data-drag-region]")) return;
+      if (t.closest("input, button, select, textarea, a, .glass, .tab, #side, #overview")) return;
+      window.fafarin.invoke("window.drag").catch(() => {});
+    });
+  }
 
   /* アドレスバー */
   const input = $("#url-input");
@@ -33,6 +63,7 @@
   btnSide.addEventListener("click", () => {
     side.hidden = !side.hidden;
     btnSide.classList.toggle("on", !side.hidden);
+    if (NATIVE) setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
   });
   document.querySelectorAll(".srow[data-url]").forEach((b) => {
     b.addEventListener("click", () => Tabs.navigate(b.dataset.url));
@@ -59,16 +90,17 @@
       head.className = "ov-head";
       const fav = document.createElement("span");
       fav.className = "t-fav";
-      if (t.url === START) fav.innerHTML = STAR;
+      const isSt = t.isStart || t.url === START;
+      if (isSt) fav.innerHTML = STAR;
       else {
         const img = document.createElement("img");
-        img.src = TabsCore.faviconOf(t.url);
+        img.src = t.icon || TabsCore.faviconOf(t.url);
         img.referrerPolicy = "no-referrer";
         fav.appendChild(img);
       }
       const name = document.createElement("span");
       name.className = "ov-name";
-      name.textContent = t.url === START ? "スタートページ" : t.title;
+      name.textContent = isSt ? "スタートページ" : t.title;
       head.append(fav, name);
       card.append(head);
       card.addEventListener("click", () => { ov.hidden = true; Tabs.activate(t); });

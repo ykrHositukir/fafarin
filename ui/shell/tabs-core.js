@@ -1,4 +1,6 @@
-/* tabs-core.js — Fafarin 共用タブエンジン（実ファビコン / タブ生成 / 切替 / ナビ） */
+/* tabs-core.js — Fafarin 共用タブエンジン（実ファビコン / タブ生成 / 切替 / ナビ）
+   ネイティブ接続時: tabs-native.js へ委譲（Rust エンジンと IPC 同期）
+   未接続時（単体開発）: iframe モード（従来動作） */
 (function () {
   "use strict";
   const COLORS = ["#e0534b", "#d97f2f", "#4e9d58", "#3f78c8", "#8a63d2", "#2f9e9e", "#c9527e"];
@@ -42,11 +44,18 @@
       f.style.background = favColor(hostOf(t.url) || t.title);
       s.replaceChildren(f);
     };
-    img.src = faviconOf(t.url);
+    /* 実ファビコン優先（エンジンが取得）→ ホスト別フォールバック */
+    img.src = t.icon || faviconOf(t.url);
     s.appendChild(img);
     return s;
   }
   function mount(cfg) {
+    if (window.fafarinNative && window.fafarin && window.TabsNative) {
+      return window.TabsNative.mount(cfg, { makeFav, toast });
+    }
+    return mountIframe(cfg);
+  }
+  function mountIframe(cfg) {
     const list = cfg.list, view = cfg.iframe, tabs = [];
     let active = null;
     const isStart = (t) => t.url === cfg.startSrc;

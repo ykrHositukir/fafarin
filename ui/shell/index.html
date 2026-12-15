@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Fafarin</title>
 <script>
-/* テーマローダー — ?ui=safari|vivaldi|original（既定: vivaldi・サイドタブ）
+/* テーマローダー — ?ui=safari|vivaldi|original（既定: safari）
    Safari 26 と Vivaldi は完全に独立したレイアウトファイルで再現しているため、
    ここではテーマを判定して該当ページへ遷移するだけ。 */
 (function () {
@@ -15,7 +15,7 @@
   if (KNOWN.indexOf(ui) < 0) {
     try { ui = localStorage.getItem("fafarin.theme") || ""; } catch (e) { ui = ""; }
   }
-  if (KNOWN.indexOf(ui) < 0) ui = "vivaldi";
+  if (KNOWN.indexOf(ui) < 0) ui = "safari";
   try { localStorage.setItem("fafarin.theme", ui); } catch (e) {}
   location.replace((ui === "safari" ? "safari.html" : "vivaldi.html") +
     "?ui=" + encodeURIComponent(ui));
