@@ -26,7 +26,7 @@ Write-Host "== Fafarin: UI パッケージ $Src -> $Dst =="
 if (Test-Path $Dst) { Remove-Item -Recurse -Force $Dst }
 New-Item -ItemType Directory -Force -Path $Dst | Out-Null
 
-foreach ($sub in @("shell", "start", "extensions", "themes")) {
+foreach ($sub in @("shell", "start", "extensions", "themes", "settings")) {
     $from = Join-Path $Src $sub
     if (Test-Path $from) {
         Copy-Item -Recurse -Force $from (Join-Path $Dst $sub)
