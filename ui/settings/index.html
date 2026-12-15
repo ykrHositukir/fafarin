@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>設定</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div class="set-win">
+  <aside class="set-side">
+    <div class="set-title">設定</div>
+    <button class="set-nav active" data-pane="appearance" type="button">
+      <span class="sni"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.2"/><path d="M16.6 12a1.6 1.6 0 0 1 .3 1.8l-.6 1a1.6 1.6 0 0 1-1.7.8l-1.5-.3a1.6 1.6 0 0 0-1.5.5l-.9 1.2a1.6 1.6 0 0 1-1.4 0l-.9-1.2a1.6 1.6 0 0 0-1.5-.5l-1.5.3a1.6 1.6 0 0 1-1.7-.8l-.6-1A1.6 1.6 0 0 1 3.4 12l1.2-.9c.5-.4.7-1 .5-1.5l-.5-1.5a1.6 1.6 0 0 1 .8-1.7l1-.6a1.6 1.6 0 0 1 1.8.3l1.2.9h.2l1.2-.9a1.6 1.6 0 0 1 1.8-.3l1 .6a1.6 1.6 0 0 1 .8 1.7l-.5 1.5c-.2.5 0 1.1.5 1.5l.2.9Z"/></svg></span>
+      外観
+    </button>
+    <button class="set-nav" data-pane="search" type="button">
+      <span class="sni"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5"/><path d="M12.4 12.4l3.6 3.6"/></svg></span>
+      検索
+    </button>
+    <button class="set-nav" data-pane="startup" type="button">
+      <span class="sni"><svg viewBox="0 0 20 20"><path d="M4 11 10 5.4l6 5.6v6a1 1 0 0 1-1 1h-3.6v-4.4H8.6V17H5a1 1 0 0 1-1-1z"/></svg></span>
+      スタートページ
+    </button>
+    <button class="set-nav" data-pane="extensions" type="button">
+      <span class="sni"><svg viewBox="0 0 20 20"><path d="M8.2 4.2a1.7 1.7 0 0 1 3.4 0c0 .6-.3.9-.3 1.4 0 .5.4.9.9.9h2.2c.6 0 1 .4 1 1v2c0 .5.4.9.9.9.5 0 .8-.3 1.4-.3a1.7 1.7 0 0 1 0 3.4c-.6 0-.9-.3-1.4-.3-.5 0-.9.4-.9.9v2.2c0 .6-.4 1-1 1h-2.1c-.5 0-.9-.4-.9-.9 0-.6.3-.9.3-1.4a1.7 1.7 0 0 0-3.4 0c0 .5.3.8.3 1.4 0 .5-.4.9-.9.9H5.4c-.6 0-1-.4-1-1v-2.2c0-.5.4-.9.9-.9.6 0 .9.3 1.4.3a1.7 1.7 0 0 0 0-3.4c-.5 0-.8.3-1.4.3-.5 0-.9-.4-.9-.9V7.5c0-.6.4-1 1-1h2.2c.5 0 .9-.4.9-.9 0-.5-.3-.8-.3-1.4Z"/></svg></span>
+      拡張機能
+    </button>
+    <button class="set-nav" data-pane="about" type="button">
+      <span class="sni"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v4.4M10 6.6v.2"/></svg></span>
+      Fafarin について
+    </button>
+  </aside>
+
+  <main class="set-main">
+    <section class="pane active" id="pane-appearance">
+      <h2>外観</h2>
+      <p class="desc">テーマ・ツールバーの構成とカラースキームを選択します。</p>
+      <div class="group">
+        <div class="grow">
+          <label>テーマ</label>
+          <div class="seg3" id="seg-theme">
+            <button type="button" data-v="safari">Safari</button>
+            <button type="button" data-v="vivaldi">Vivaldi</button>
+            <button type="button" data-v="original">Original</button>
+          </div>
+        </div>
+        <div class="grow">
+          <label>ツールバー</label>
+          <div class="seg3" id="seg-toolbar">
+            <button type="button" data-v="safari2">Safari 2（タブ統合）</button>
+            <button type="button" data-v="safari1">Safari 1（下段タブバー）</button>
+          </div>
+        </div>
+        <div class="grow">
+          <label>カラースキーム</label>
+          <div class="seg3" id="seg-scheme">
+            <button type="button" data-v="system">システム</button>
+            <button type="button" data-v="light">ライト</button>
+            <button type="button" data-v="dark">ダーク</button>
+          </div>
+        </div>
+      </div>
+      <p class="note">カラースキーム「システム」は Windows のアプリモードに追従し、Safari の UI（ツールバー・サイドバー・スタートページ）がダークに切り替わります。</p>
+    </section>
+
+    <section class="pane" id="pane-search">
+      <h2>検索</h2>
+      <p class="desc">アドレスバーに入力した語の検索に使うエンジンを選択します。</p>
+      <div class="group">
+        <div class="grow">
+          <label>既定の検索エンジン</label>
+          <select class="sty" id="sel-engine"></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-startup">
+      <h2>スタートページ</h2>
+      <p class="desc">起動時・新しいタブで開くページの種類を選択します。Vivaldi への切り替えはここでのみ行われます。</p>
+      <div class="group">
+        <div class="grow">
+          <label>スタートページの種類</label>
+          <div class="seg3" id="seg-startup">
+            <button type="button" data-v="fafarin">Fafarin</button>
+            <button type="button" data-v="vivaldi">Vivaldi 風</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-extensions">
+      <h2>拡張機能</h2>
+      <p class="desc">Chrome ウェブストアの拡張機能（CRX / Manifest V2・V3）をインストールします。ストア URL または拡張機能 ID を貼り付けてください。</p>
+      <div class="group">
+        <div class="grow">
+          <input class="sty" id="ext-input" placeholder="例: https://chromewebstore.google.com/detail/…/ または ID" spellcheck="false">
+          <button class="btn" id="ext-install" type="button">インストール</button>
+        </div>
+        <div class="grow">
+          <label>ストア</label>
+          <button class="btn btn-plain" id="ext-store" type="button">Chrome ウェブストアを開く</button>
+        </div>
+      </div>
+      <div class="group" id="ext-list"></div>
+      <p class="note">インストールは Google の配信サーバーから直接 CRX を取得するため、「Microsoft Edge をお使いください」やダウンロードエラーは表示されません。コンテンツスクリプト対応の拡張機能が動作します（背景サービスワーカーが必要な拡張機能は一部動作が制限されます）。</p>
+    </section>
+
+    <section class="pane" id="pane-about">
+      <h2>Fafarin について</h2>
+      <div class="group">
+        <div class="grow"><label>バージョン</label><span class="val">0.1.0 (26)</span></div>
+        <div class="grow"><label>レンダリング</label><span class="val">WebView2 (Chromium)</span></div>
+        <div class="grow"><label>UI</label><span class="val">Safari 26/27 Liquid Glass 再現</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../shell/bridge.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
