@@ -148,5 +148,5 @@
       back: () => step(-1), fwd: () => step(1),
       all: () => tabs.slice(), activeTab: () => active, count: () => tabs.length };
   }
-  window.TabsCore = { mount, normalize, toast, favColor, faviconOf, hostOf };
+  window.TabsCore = { mount, normalize, toast, favColor, faviconOf, hostOf, makeFav };
 })();

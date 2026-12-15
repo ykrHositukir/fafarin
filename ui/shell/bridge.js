@@ -59,14 +59,18 @@
       "search.defaultEngine": "google",
       "theme.list": ["vivaldi", "safari", "original"],
       "tabs.list": [],
+      "settings.get": {
+        ui_theme: "safari", default_search_engine: "google",
+        toolbar: "safari2", scheme: "system", startup: "fafarin"
+      },
+      "ext.list": [],
       "blocker.stats": { blocked: 1337, trackers: 89, domains: 42 },
       "weather.current": {
         city: "津市", temp: 14.2,
         description: "晴れ・風 2.5 m/s",
         pop: 16, humidity: 65,
         sunrise: "07:04", sunset: "16:49"
-      },
-      "extensions.installed": ["fafarin-blocker", "fafarin-ytskip"]
+      }
     };
     return stubs[method] ?? null;
   }
