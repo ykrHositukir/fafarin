@@ -1,76 +1,73 @@
-//! Fafarin ブラウザ アプリ本体（設計書 第2章・第14章）
+//! Fafarin ブラウザ アプリ本体
 //!
 //! 起動シーケンス:
-//!   1. tracing 初期化
+//!   1. ログ初期化（%APPDATA%/fafarin/fafarin.log）+ panic フック
 //!   2. 設定読込（%APPDATA%/fafarin/settings.json）
-//!   3. CEF 初期化 + メインウィンドウ（fafarin-cef::run）
-//!   4. fafarin://shell をロードして UI 表示
+//!   3. エンジン起動（tao ウィンドウ + WebView2）
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use anyhow::{Context, Result};
+use fafarin_engine::{EngineConfig, EngineSettings};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::Mutex;
 
-/// ユーザー設定（初回起動ウィザードで UI 種別を選択: 第1章）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
-    /// "safari26" | "vivaldi" | "original"
+    /// "safari" | "vivaldi" | "original"
+    #[serde(default)]
     pub ui_theme: String,
-    /// 上タブ / サイドタブ（設定から切替可）
-    pub tabs_on_side: bool,
     /// 既定検索エンジン（既定: Google）
+    #[serde(default)]
     pub default_search_engine: String,
-    /// スタート背景 / 全体背景を独立設定（第8章）
-    pub start_background: Option<String>,
-    pub global_background: Option<String>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            ui_theme: "safari26".into(),
-            tabs_on_side: false,
+            ui_theme: "safari".into(),
             default_search_engine: "google".into(),
-            start_background: None,
-            global_background: None,
         }
     }
 }
 
-/// 設定読込。無ければ既定値。
 pub fn load_settings(data_dir: &std::path::Path) -> Result<Settings> {
     let path = data_dir.join("settings.json");
     if path.exists() {
         let raw = std::fs::read_to_string(&path)
             .with_context(|| format!("設定読込失敗: {}", path.display()))?;
-        Ok(serde_json::from_str(&raw)?)
+        Ok(serde_json::from_str(&raw).unwrap_or_default())
     } else {
         Ok(Settings::default())
     }
 }
 
 fn main() -> Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "fafarin=info,warn".into()),
-        )
-        .init();
-
     let data_dir = dirs_data_dir()?;
     std::fs::create_dir_all(&data_dir)?;
+    install_panic_hook(&data_dir);
+    init_logging(&data_dir);
+
     let settings = load_settings(&data_dir)?;
     tracing::info!(?settings, "Fafarin 起動");
 
-    let config = fafarin_cef::BrowserConfig {
-        settings: fafarin_cef::CefSettings {
-            cache_path: data_dir.join("cef-cache").display().to_string(),
-            locale: "ja".into(),
-            remote_debugging_port: None,
-        },
-        ui_bundle_dir: PathBuf::from("ui_bundle"),
-        start_url: "fafarin://shell/index.html".into(),
+    let bundle = fafarin_engine::find_ui_bundle(&data_dir)?;
+    let theme = match settings.ui_theme.as_str() {
+        "vivaldi" | "original" => settings.ui_theme.clone(),
+        _ => "safari".to_string(),
     };
-    fafarin_cef::run(config)
+    let config = EngineConfig {
+        ui_bundle_dir: bundle,
+        data_dir,
+        settings: EngineSettings {
+            theme: theme.clone(),
+            search_engine: settings.default_search_engine.clone(),
+        },
+        start_url: format!("fafarin://localhost/start/index.html?ui={}", theme),
+        shell_url: format!("fafarin://localhost/shell/index.html?ui={}", theme),
+    };
+    fafarin_engine::run(config)
 }
 
 /// %APPDATA%/fafarin（Windows）／ ~/.local/share/fafarin（開発用）
@@ -82,4 +79,55 @@ fn dirs_data_dir() -> Result<PathBuf> {
         .map(PathBuf::from)
         .context("APPDATA も HOME も未設定です")?;
     Ok(home.join(".local/share/fafarin"))
+}
+
+fn init_logging(data_dir: &std::path::Path) {
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(data_dir.join("fafarin.log"));
+    if let Ok(f) = file {
+        let (writer, _guard) = tracing_appender::non_blocking(f);
+        // guard はプロセス生存中 保持する必要があるためリークして固定
+        std::mem::forget(_guard);
+        tracing_subscriber::fmt()
+            .with_env_filter(
+                tracing_subscriber::EnvFilter::try_from_default_env()
+                    .unwrap_or_else(|_| "fafarin=info,warn".into()),
+            )
+            .with_writer(Mutex::new(writer))
+            .with_ansi(false)
+            .init();
+    } else {
+        tracing_subscriber::fmt()
+            .with_env_filter(
+                tracing_subscriber::EnvFilter::try_from_default_env()
+                    .unwrap_or_else(|_| "fafarin=info,warn".into()),
+            )
+            .init();
+    }
+}
+
+fn install_panic_hook(data_dir: &std::path::Path) {
+    let path = data_dir.join("crash.log");
+    std::panic::set_hook(Box::new(move |info| {
+        let msg = format!(
+            "[{}] panic: {}\n",
+            chrono_like_now(),
+            info
+        );
+        use std::io::Write as _;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = f.write_all(msg.as_bytes());
+        }
+        let _ = std::fs::write(std::env::temp_dir().join("fafarin-panic.txt"), &msg);
+    }));
+}
+
+fn chrono_like_now() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("unix={}", secs)
 }

@@ -7,10 +7,10 @@ repository.workspace = true
 description = "Fafarin browser application entry point"
 
 [dependencies]
-fafarin-cef = { path = "../fafarin-cef" }
-fafarin-shell = { path = "../fafarin-shell" }
+fafarin-engine = { path = "../fafarin-engine" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+tracing-appender = "0.2"
