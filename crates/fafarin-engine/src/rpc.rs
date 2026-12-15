@@ -108,6 +108,16 @@ pub fn dispatch(
             }
             Ok(Value::Bool(true))
         }
+        "ui.overlay" => {
+            // タブオーバービュー等、シェル側の全画面オーバーレイ表示中は
+            // 子 WebView を隠す。子 WebView は常にシェル描画より前面に重なる
+            // ため、隠さないとオーバーレイが見えなくなってしまう。
+            let vis = p("visible").as_bool().unwrap_or(true);
+            if let Some(c) = st.content.as_ref() {
+                let _ = c.set_visible(vis);
+            }
+            Ok(Value::Bool(true))
+        }
         // ---- ウィンドウ操作 ----
         "window.close" | "app.quit" => {
             *cf = ControlFlow::Exit;

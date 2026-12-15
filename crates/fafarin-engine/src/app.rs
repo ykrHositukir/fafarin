@@ -81,7 +81,16 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 *control_flow = ControlFlow::Exit;
             }
-            Event::WindowEvent { event: WindowEvent::Resized(_), .. } => {
+            Event::WindowEvent { event: WindowEvent::Resized(size), .. } => {
+                // シェル（メイン Webview）は常にクライアント領域いっばいに保つ。
+                // wry が自動リサイズしない環境でもシェル UI が欠けないようにする。
+                if let Some(s) = state.shell.as_ref() {
+                    let full = wry::Rect {
+                        position: wry::dpi::PhysicalPosition::new(0i32, 0i32).into(),
+                        size: wry::dpi::PhysicalSize::new(size.width, size.height).into(),
+                    };
+                    let _ = s.set_bounds(full);
+                }
                 if let (Some(g), Some(c)) = (state.browser.geom, state.content.as_ref()) {
                     let _ = c.set_bounds(rpc::wry_rect(g));
                 }
@@ -131,6 +140,11 @@ impl State {
         let proxy_t = proxy.clone();
         let proxy_nw = proxy.clone();
         let start = self.cfg.start_url.clone();
+        // ui.geometry 到着前の仮置き。テーマ別ツールバー帯の高さ（Safari 52px）。
+        let tb_h = match self.cfg.settings.theme.as_str() {
+            "vivaldi" | "original" => 88.0,
+            _ => 52.0,
+        };
         let content = WebViewBuilder::new_with_web_context(&mut ctx)
             .with_custom_protocol("fafarin".into(), move |_, req| files::serve(&bundle2, req))
             .with_initialization_script(inject::CONTENT_SCRIPT)
@@ -153,7 +167,7 @@ impl State {
             })
             .with_autoplay(true)
             .with_devtools(true)
-            .with_bounds(rpc::wry_rect((0.0, 88.0, 1280.0, 744.0)))
+            .with_bounds(rpc::wry_rect((0.0, tb_h, 1280.0, 744.0)))
             .with_url(start)
             .build_as_child(&win)
             .context("コンテンツ Webview 生成に失敗")?;
