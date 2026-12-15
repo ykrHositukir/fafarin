@@ -1,6 +1,7 @@
 //! JSON-RPC ディスパッチ（bridge.js / cefQuery シム と対になる Rust 側）
 
 use crate::app::{native_url, State};
+use crate::extensions;
 use crate::tabs;
 use anyhow::Result;
 use fafarin_search::{parse_engine, SearchEngine, SearchEngine as SE};
@@ -167,16 +168,173 @@ pub fn dispatch(
             save_settings(st);
             Ok(Value::Bool(true))
         }
+        // ---- 設定（macOS 風設定ページ ↔ settings.json） ----
+        "settings.get" => Ok(serde_json::to_value(&st.cfg.settings).unwrap_or_else(|_| json!({}))),
+        "settings.set" => {
+            let patch = p("patch");
+            let mut theme_changed = false;
+            if let Some(v) = patch.get("ui_theme").and_then(|v| v.as_str()) {
+                let name = match v {
+                    "vivaldi" | "original" => v.to_string(),
+                    _ => "safari".to_string(),
+                };
+                if name != st.browser.theme {
+                    theme_changed = true;
+                }
+                st.browser.theme = name.clone();
+                st.cfg.settings.theme = name;
+            }
+            if let Some(v) = patch.get("toolbar").and_then(|v| v.as_str()) {
+                st.cfg.settings.toolbar = match v {
+                    "safari1" | "safari2" => v.to_string(),
+                    _ => "safari2".to_string(),
+                };
+            }
+            if let Some(v) = patch.get("scheme").and_then(|v| v.as_str()) {
+                st.cfg.settings.scheme = match v {
+                    "light" | "dark" | "system" => v.to_string(),
+                    _ => "system".to_string(),
+                };
+            }
+            if let Some(v) = patch.get("startup").and_then(|v| v.as_str()) {
+                st.cfg.settings.startup = match v {
+                    "fafarin" | "vivaldi" | "custom" => v.to_string(),
+                    _ => "fafarin".to_string(),
+                };
+            }
+            if let Some(v) = patch.get("search_engine").and_then(|v| v.as_str()) {
+                st.cfg.settings.search_engine = v.to_string();
+                st.browser.engine = v.to_string();
+            }
+            save_settings(st);
+            if theme_changed {
+                // テーマ変更はシェル全体の再読込が必要（Vivaldi は別レイアウト）
+                let url = format!(
+                    "fafarin://localhost/shell/index.html?ui={}",
+                    st.browser.theme
+                );
+                if let Some(s) = st.shell.as_ref() {
+                    let _ = s.load_url(native_url(&url).as_str());
+                }
+            } else {
+                // ツールバー / スキーム変更はシェルへ settings イベントで通知
+                let ev = json!({
+                    "type": "settings",
+                    "settings": st.cfg.settings,
+                });
+                if let Some(s) = st.shell.as_ref() {
+                    let js = format!(
+                        "window.__fafarinEvent({})",
+                        serde_json::to_string(&ev).unwrap_or_else(|_| "null".into())
+                    );
+                    let _ = s.evaluate_script(js.as_str());
+                }
+            }
+            Ok(Value::Bool(true))
+        }
+        // ---- 拡張機能 ----
+        "ext.list" => Ok(json!(st
+            .exts
+            .iter()
+            .map(|e| json!({
+                "id": e.id,
+                "name": e.name,
+                "version": e.version,
+                "enabled": e.enabled,
+                "icon": if e.icon.is_empty() {
+                    String::new()
+                } else {
+                    format!("/ext/{}/{}", e.id, e.icon)
+                },
+            }))
+            .collect::<Vec<_>>())),
+        "ext.install" => {
+            let input = p("id").as_str().unwrap_or("").to_string();
+            let ext = extensions::install(&st.cfg.data_dir, &input)?;
+            if !st.exts.iter().any(|e| e.id == ext.id) {
+                st.exts.push(ext.clone());
+            }
+            Ok(json!(ext))
+        }
+        "ext.remove" => {
+            let id = p("id").as_str().unwrap_or("").to_string();
+            extensions::remove(&st.cfg.data_dir, &id)?;
+            st.exts.retain(|e| e.id != id);
+            Ok(Value::Bool(true))
+        }
+        "ext.setEnabled" => {
+            let id = p("id").as_str().unwrap_or("").to_string();
+            let enabled = p("enabled").as_bool().unwrap_or(true);
+            extensions::set_enabled(&st.cfg.data_dir, &id, enabled)?;
+            if let Some(e) = st.exts.iter_mut().find(|e| e.id == id) {
+                e.enabled = enabled;
+            }
+            Ok(Value::Bool(true))
+        }
+        // ---- コンテキストメニュー操作 ----
+        "ctx.action" => {
+            let action = p("action").as_str().unwrap_or("").to_string();
+            let url = p("url").as_str().unwrap_or("").to_string();
+            let text = p("text").as_str().unwrap_or("").to_string();
+            match action.as_str() {
+                "newtab" => {
+                    if !url.is_empty() {
+                        open_url_new_tab(st, &url);
+                    }
+                    Ok(Value::Bool(true))
+                }
+                "copy" => {
+                    if let Some(c) = st.content.as_ref() {
+                        if let Ok(lit) = serde_json::to_string(&text) {
+                            let js = r#"(function(){try{navigator.clipboard.writeText(__T__).catch(function(){});}catch(e){}})()"#
+                                .replace("__T__", &lit);
+                            let _ = c.evaluate_script(js.as_str());
+                        }
+                    }
+                    Ok(Value::Bool(true))
+                }
+                "img.copy" => {
+                    if let Some(c) = st.content.as_ref() {
+                        if let Ok(lit) = serde_json::to_string(&url) {
+                            let js = r#"(function(){try{fetch(__U__,{mode:'cors'}).then(function(r){return r.blob()}).then(function(b){var o={};o[b.type||'image/png']=b;return navigator.clipboard.write([new ClipboardItem(o)])}).catch(function(){})}catch(e){}})()"#
+                                .replace("__U__", &lit);
+                            let _ = c.evaluate_script(js.as_str());
+                        }
+                    }
+                    Ok(Value::Bool(true))
+                }
+                "sel.search" => {
+                    if !text.is_empty() {
+                        let u = format!(
+                            "https://www.google.com/search?q={}",
+                            extensions::urlencode(&text)
+                        );
+                        open_url_new_tab(st, &u);
+                    }
+                    Ok(Value::Bool(true))
+                }
+                _ => Ok(Value::Bool(true)),
+            }
+        }
         // ---- スタブ群（将来実装） ----
         "blocker.stats" => Ok(json!({"blocked": 1337, "trackers": 89, "domains": 42})),
         "weather.current" => Ok(json!({
             "city": "津市", "temp": 14.2, "description": "晴れ・風 2.5 m/s",
             "pop": 16, "humidity": 65, "sunrise": "07:04", "sunset": "16:49"
         })),
-        "extensions.installed" => Ok(json!(["fafarin-blocker", "fafarin-ytskip"])),
         "tabs.muteAll" | "downloads.openFolder" | "noop" => Ok(Value::Bool(true)),
         _ => Err(format!("未知のメソッド: {}", method)),
     }
+}
+
+/// 新しいタブで URL を開く（新規ウィンドウ要求 / 右クリック / 共有から共用）。
+pub fn open_url_new_tab(st: &mut State, url: &str) {
+    let id = st.browser.open_tab(Some(url.to_string()));
+    if let Some(t) = st.browser.tabs.iter().find(|t| t.id == id) {
+        let u = t.url.clone();
+        load_active(st, &u);
+    }
+    emit_tabs(st);
 }
 
 /// アドレスバー入力を URL へ変換（URL 表記ならそのまま、検索語なら既定エンジン）。
@@ -261,7 +419,9 @@ fn save_settings(st: &State) {
     let v = json!({
         "ui_theme": st.browser.theme,
         "default_search_engine": st.browser.engine,
-        "tabs_on_side": false,
+        "toolbar": st.cfg.settings.toolbar,
+        "scheme": st.cfg.settings.scheme,
+        "startup": st.cfg.settings.startup,
     });
     let path = st.cfg.data_dir.join("settings.json");
     if let Ok(s) = serde_json::to_string_pretty(&v) {
