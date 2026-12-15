@@ -123,7 +123,8 @@
   }
   function setOverview(show) {
     ov.hidden = !show;
-    if (NATIVE) window.fafarin.invoke("ui.overlay", { visible: show }).catch(() => {});
+    /* オーバーレイを表示している間だけ子 WebView を隠す */
+    if (NATIVE) window.fafarin.invoke("ui.overlay", { visible: !show }).catch(() => {});
   }
   $("#btn-overview").addEventListener("click", () => {
     renderOverview();
