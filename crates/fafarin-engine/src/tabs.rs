@@ -193,7 +193,8 @@ mod tests {
         t.push_hist("https://a.com");
         t.push_hist("https://b.com");
         assert!(t.can_back());
-        t.go_hist(t.back_url().unwrap());
+        let back = t.back_url().unwrap().clone();
+        t.go_hist(&back);
         assert_eq!(t.url, "https://a.com");
         t.push_hist("https://c.com");
         assert_eq!(t.hist.len(), 2);
