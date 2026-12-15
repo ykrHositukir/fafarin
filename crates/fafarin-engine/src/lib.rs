@@ -6,10 +6,12 @@
 //!   - 子 Webview = 実サイト描画（シェルの下部に重ねる）
 //!   - Rust ⇄ UI は JSON-RPC（`window.cefQuery` シム + `__fafarinEvent`）
 //!   - タブは Rust 側で管理（履歴・タイトル・実ファビコン）
+//!   - 拡張機能は data_dir/extensions に CRX 展開し、ページロード後に注入
 //!
 //! CEF 依存は廃止し、Windows 11 標準搭載の WebView2 ランタイムを使用する。
 
 pub mod app;
+pub mod extensions;
 pub mod files;
 pub mod inject;
 pub mod rpc;
@@ -26,6 +28,25 @@ pub struct EngineSettings {
     pub theme: String,
     /// "google" | "bing" | ... （fafarin-search のキー名）
     pub search_engine: String,
+    /// ツールバー構成 "safari2"（タブ統合・従来） | "safari1"（下段タブバー・中央検索）
+    #[serde(default = "default_toolbar")]
+    pub toolbar: String,
+    /// カラースキーム "system" | "light" | "dark"
+    #[serde(default = "default_scheme")]
+    pub scheme: String,
+    /// スタートページ "fafarin" | "vivaldi" | "custom"
+    #[serde(default = "default_startup")]
+    pub startup: String,
+}
+
+fn default_toolbar() -> String {
+    "safari2".into()
+}
+fn default_scheme() -> String {
+    "system".into()
+}
+fn default_startup() -> String {
+    "fafarin".into()
 }
 
 impl Default for EngineSettings {
@@ -33,6 +54,9 @@ impl Default for EngineSettings {
         Self {
             theme: "safari".into(),
             search_engine: "google".into(),
+            toolbar: default_toolbar(),
+            scheme: default_scheme(),
+            startup: default_startup(),
         }
     }
 }
@@ -42,7 +66,7 @@ impl Default for EngineSettings {
 pub struct EngineConfig {
     /// scripts/package-ui.ps1 が生成する ui_bundle/ ディレクトリ
     pub ui_bundle_dir: PathBuf,
-    /// %APPDATA%/fafarin（ログ / 設定 / WebView2 プロファイル）
+    /// %APPDATA%/fafarin（ログ / 設定 / WebView2 プロファイル / 拡張機能）
     pub data_dir: PathBuf,
     pub settings: EngineSettings,
     /// 子 Webview の初期 URL（スタートページ）
@@ -116,5 +140,15 @@ mod tests {
         let b = find_ui_bundle(&dir).unwrap();
         assert!(b.join("shell").join("index.html").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn engine_settings_defaults() {
+        // 旧 settings.json（theme/search_engine のみ）でもデフォルトが効く
+        let s: EngineSettings =
+            serde_json::from_str(r#"{"theme":"safari","search_engine":"google"}"#).unwrap();
+        assert_eq!(s.toolbar, "safari2");
+        assert_eq!(s.scheme, "system");
+        assert_eq!(s.startup, "fafarin");
     }
 }
