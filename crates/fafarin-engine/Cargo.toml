@@ -1,0 +1,17 @@
+[package]
+name = "fafarin-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Fafarin browser engine: tao window + wry (WebView2 on Windows)"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+fafarin-search = { path = "../fafarin-search" }
+tao = "0.38"
+wry = "0.58"
+http = "1"
