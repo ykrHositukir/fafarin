@@ -58,7 +58,7 @@ pub const SHELL_SHIM: &str = concat!(
     for (var i = 0; i < hs.length; i++) { try { hs[i](ev); } catch (e) {} }
   };
 })();
-"
+"#
 );
 
 pub const CONTENT_SCRIPT: &str = concat!(
@@ -121,5 +121,5 @@ pub const CONTENT_SCRIPT: &str = concat!(
   } else { setTimeout(grab, 250); }
   window.addEventListener("load", function () { setTimeout(grab, 0); setTimeout(grab, 1200); });
 })();
-"
+"#
 );
