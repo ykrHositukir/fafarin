@@ -43,7 +43,16 @@ $NsiFile = Join-Path $Root "installer\fafarin.nsi"
 $ExePath = Join-Path $InstallerOut "Fafarin-Setup-0.1.0.exe"
 
 if ($env:GITHUB_ACTIONS -eq "true" -and (Test-Path $NsiFile)) {
-    $nsisExe = & (Join-Path $PSScriptRoot "install-nsis.ps1")
+    # install-nsis.ps1 の戻り値から makensis.exe のパスだけを取り出す
+    # （ネイティブコマンドの stdout が混入してもフィルタで防ぐ）
+    $nsisRaw = @(& (Join-Path $PSScriptRoot "install-nsis.ps1"))
+    $nsisExe = $nsisRaw | Where-Object { $_ -is [string] -and $_.Trim().EndsWith("makensis.exe") } | Select-Object -First 1
+    if (-not $nsisExe) {
+        Write-Host "::error::install-nsis.ps1 が makensis.exe のパスを返しませんでした"
+        Write-Host ("::error::raw output: {0}" -f (San ($nsisRaw -join ' | ')))
+        throw "makensis path not returned"
+    }
+    Write-Host ("::notice::using makensis: {0}" -f $nsisExe)
 
     $bundleCount = @(Get-ChildItem -Recurse -File $Dst).Count
     $exeBuilt = Test-Path (Join-Path $Root "target\release\fafarin-app.exe")
