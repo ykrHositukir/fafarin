@@ -194,11 +194,14 @@ mod tests {
         t.push_hist("https://b.com");
         assert!(t.can_back());
         let back = t.back_url().unwrap().clone();
+        t.hidx -= 1; // nav.back 相当（hidx は rpc 呼び出し側が管理する設計）
         t.go_hist(&back);
         assert_eq!(t.url, "https://a.com");
         t.push_hist("https://c.com");
-        assert_eq!(t.hist.len(), 2);
-        assert_eq!(t.hist[1], "https://c.com");
+        // b.com への分岐は切り捨てられ、履歴は [start, a.com, c.com] になる
+        assert_eq!(t.hist.len(), 3);
+        assert_eq!(t.hist[1], "https://a.com");
+        assert_eq!(t.hist[2], "https://c.com");
     }
 
     #[test]
