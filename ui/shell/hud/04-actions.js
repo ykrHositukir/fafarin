@@ -1,4 +1,3 @@
-
   /* ---------- スキーム / モード ---------- */
   function applyScheme() {
     var sys = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -44,6 +43,9 @@
     if (t.closest && t.closest("input, button, select, textarea, a, .menu, .pop, .tab, .t-close")) return;
     /* ページのスクロール余白ではなく HUD 帯の空きスペースのみドラッグ */
     if (t === tb || t.closest(".tb-row") === t.parentElement) {
+      /* ドラッグ開始に伴うテキスト選択（青ハイライト）を抑止する */
+      e.preventDefault();
+      try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (err) {}
       rpc("window.drag");
     }
   });
@@ -239,7 +241,7 @@
      equal: 全部均等（入りきらない時は全タブが小さくなる）
      stack: 1〜3 段（大きさを変えずに 二重/三重タブで入り切らせる）
      ドラッグ: 選択タブの端 → 選択タブ幅を変更 / 非選択の端 → 非選択全部の幅を変更 */
-  var TAB_H = 20, ROW_GAP = 3;
+  var TAB_H = 22, ROW_GAP = 3;
   function applyLayout() {
     var strip = $("h-tabs1");
     if (!strip) return;
@@ -253,7 +255,8 @@
     var actEl = strip.querySelector(".tab.active");
     var actIdx = actEl ? Array.prototype.indexOf.call(tabs, actEl) : -1;
     var i = actIdx >= 0 ? n - 1 : n;
-    var avail = W - (n - 1) * gap;
+    /* 丸め誤差で折り返しが発生しないよう 1px の余白を残す */
+    var avail = W - (n - 1) * gap - 1;
     var actW = 0, inactW = 0, rows = 1;
     var dragged = S.twAct > 0 || S.twInact > 0;
 
@@ -406,7 +409,7 @@
     if (s < 60) return s + " 秒";
     var m = Math.floor(s / 60);
     if (m < 60) return m + " 分" + (s % 60 ? (s % 60) + " 秒" : "");
-    return Math.floor(m / 60) + " 時間" + (m % 60 ? (m % 60) + " 分" : "");
+    return Math.floor(m / 60) + " 時間" + (m % 60 ? m % 60 + " 分" : "");
   }
   function activeHost() {
     var a = null;
