@@ -276,6 +276,8 @@ pub const AD_BLOCK_JS: &str = r#"(function () {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn raw_strings_are_closed() {
         // E0748 再発防止: 各スクリプトが期待どおりの内容を含むこと
