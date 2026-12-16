@@ -149,24 +149,35 @@
 
   // ---- Safari 風ホーム: お気に入り ----
   const FAVS = [
-    ["Gmail", "G", "#EA4335,#c5221f"], ["YouTube", "▶", "#ff3d3d,#c4302b"],
-    ["GitHub", "GH", "#3a3f47,#1f2328"], ["X", "✕", "#3a3a3a,#111"],
-    ["Amazon", "a", "#ffb84d,#e88f00"], ["Netflix", "N", "#f00f20,#8b0c14"],
-    ["Reddit", "R", "#ff6a33,#e03d00"], ["Wikipedia", "W", "#4a5057,#202122"],
-    ["Steam", "S", "#2a4c68,#16202d"], ["ChatGPT", "✦", "#1fce9a,#0e8f6f"],
-    ["Notion", "N", "#ffffff,#e8e8e8"], ["Figma", "F", "#b06bff,#a259ff"],
-    ["Spotify", "♫", "#2fe07a,#1db954"], ["Twitch", "TV", "#a86bff,#9146ff"],
-    ["Discord", "D", "#6f7cf5,#5865f2"],
+    ["Gmail", "G", "#EA4335,#c5221f", "https://mail.google.com"],
+    ["YouTube", "▶", "#ff3d3d,#c4302b", "https://www.youtube.com"],
+    ["GitHub", "GH", "#3a3f47,#1f2328", "https://github.com"],
+    ["X", "✕", "#3a3a3a,#111", "https://x.com"],
+    ["Amazon", "a", "#ffb84d,#e88f00", "https://www.amazon.co.jp"],
+    ["Netflix", "N", "#f00f20,#8b0c14", "https://www.netflix.com"],
+    ["Reddit", "R", "#ff6a33,#e03d00", "https://www.reddit.com"],
+    ["Wikipedia", "W", "#4a5057,#202122", "https://ja.wikipedia.org"],
+    ["Steam", "S", "#2a4c68,#16202d", "https://store.steampowered.com"],
+    ["ChatGPT", "✦", "#1fce9a,#0e8f6f", "https://chatgpt.com"],
+    ["Notion", "N", "#ffffff,#e8e8e8", "https://www.notion.so"],
+    ["Figma", "F", "#b06bff,#a259ff", "https://www.figma.com"],
+    ["Spotify", "♫", "#2fe07a,#1db954", "https://open.spotify.com"],
+    ["Twitch", "TV", "#a86bff,#9146ff", "https://www.twitch.tv"],
+    ["Discord", "D", "#6f7cf5,#5865f2", "https://discord.com/app"],
   ];
   const favBox = $("#s-favs");
-  FAVS.forEach(([name, glyph, grad]) => {
+  FAVS.forEach(([name, glyph, grad, url]) => {
     const [c1, c2] = grad.split(",");
     const b = document.createElement("button");
     b.className = "s-fav";
     const dark = name === "Notion";
     b.innerHTML = `<span class="s-fav-ico" style="background:linear-gradient(145deg,${c1},${c2});color:${dark ? "#111" : "#fff"}">${glyph}</span>
       <span class="s-fav-label">${name}</span>`;
-    b.addEventListener("click", () => window.toast(`${name} を開きます`));
+    b.addEventListener("click", () => {
+      if (!url) { window.toast(`${name} を開きます`); return; }
+      window.fafarin?.invoke?.("tabs.navigate", { input: url });
+      location.href = url;
+    });
     favBox.appendChild(b);
   });
 
