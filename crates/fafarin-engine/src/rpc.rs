@@ -366,6 +366,9 @@ pub fn dispatch(
                     _ => st.cfg.settings.start_background.clone(),
                 };
             }
+            // スタート背景の変更で Windows Acrylic（背面ぼかし）を付け替え
+            #[cfg(windows)]
+            st.update_acrylic();
             if let Some(v) = patch.get("tab_layout").and_then(|v| v.as_str()) {
                 st.cfg.settings.tab_layout = match v {
                     "equal" => "equal".to_string(),
