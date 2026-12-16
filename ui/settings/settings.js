@@ -8,7 +8,7 @@
   const $$ = (s) => document.querySelectorAll(s);
   const invoke = (m, p) => window.fafarin.invoke(m, p || {});
 
-  let S = { ui_theme: "safari", toolbar: "safari2", scheme: "system", startup: "fafarin", search_engine: "google" };
+  let S = { ui_theme: "safari", toolbar: "safari2", scheme: "system", startup: "fafarin", search_engine: "google", tab_layout: "big", session_restore: "auto", tab_stack: 1, tab_w_act: 0, tab_w_inact: 0 };
 
   function applyScheme() {
     const sys = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -52,6 +52,9 @@
   bindSeg("seg-toolbar", "toolbar");
   bindSeg("seg-scheme", "scheme", () => applyScheme());
   bindSeg("seg-startup", "startup");
+  bindSeg("seg-tablayout", "tab_layout");
+  bindSeg("seg-restore", "session_restore");
+  bindSeg("seg-tabstack", "tab_stack");
 
   /* ---- 検索エンジン ---- */
   invoke("search.listEngines").then((list) => {
@@ -176,6 +179,9 @@
     syncSeg("seg-toolbar", S.toolbar);
     syncSeg("seg-scheme", S.scheme);
     syncSeg("seg-startup", S.startup);
+    syncSeg("seg-tablayout", S.tab_layout);
+    syncSeg("seg-restore", S.session_restore);
+    syncSeg("seg-tabstack", String(S.tab_stack || 1));
     const sel = $("#sel-engine");
     if (sel) sel.value = S.search_engine || "google";
   }).catch(() => { applyScheme(); });

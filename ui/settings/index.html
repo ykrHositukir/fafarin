@@ -61,8 +61,23 @@
             <button type="button" data-v="dark">ダーク</button>
           </div>
         </div>
+        <div class="grow">
+          <label>タブ幅のレイアウト</label>
+          <div class="seg3" id="seg-tablayout">
+            <button type="button" data-v="big">選択タブを大きく</button>
+            <button type="button" data-v="equal">全部均等</button>
+          </div>
+        </div>
+        <div class="grow">
+          <label>二重 / 三重タブ（入りきらない時 段組み）</label>
+          <div class="seg3" id="seg-tabstack">
+            <button type="button" data-v="1">オフ</button>
+            <button type="button" data-v="2">二重</button>
+            <button type="button" data-v="3">三重</button>
+          </div>
+        </div>
       </div>
-      <p class="note">カラースキーム「システム」は Windows のアプリモードに追従し、Safari の UI（ツールバー・サイドバー・スタートページ）がダークに切り替わります。</p>
+      <p class="note">タブ幅のレイアウト「選択タブを大きく」では、タブの端をドラッグして選択タブ / 非選択タブの幅を調整できます。二重 / 三重タブはタブの大きさを変えずに段で入り切らせます。</p>
     </section>
 
     <section class="pane" id="pane-search">
@@ -77,8 +92,8 @@
     </section>
 
     <section class="pane" id="pane-startup">
-      <h2>スタートページ</h2>
-      <p class="desc">起動時・新しいタブで開くページの種類を選択します。Vivaldi への切り替えはここでのみ行われます。</p>
+      <h2>スタートページ / 起動</h2>
+      <p class="desc">起動時・新しいタブで開くページの種類と、前回のタブの復元方法を選択します。Vivaldi への切り替えはここでのみ行われます。</p>
       <div class="group">
         <div class="grow">
           <label>スタートページの種類</label>
@@ -87,7 +102,16 @@
             <button type="button" data-v="vivaldi">Vivaldi 風</button>
           </div>
         </div>
+        <div class="grow">
+          <label>前開いていたタブを自動復元</label>
+          <div class="seg3" id="seg-restore">
+            <button type="button" data-v="auto">自動復元</button>
+            <button type="button" data-v="ask">起動時に確認</button>
+            <button type="button" data-v="off">復元しない</button>
+          </div>
+        </div>
       </div>
+      <p class="note">「起動時に確認」は起動時に上からポップアップを出し、復元するかどうかを選べます。ピン留めしたタブは設定に関係なく常に復元されます。</p>
     </section>
 
     <section class="pane" id="pane-extensions">
