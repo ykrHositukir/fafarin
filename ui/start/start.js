@@ -9,8 +9,9 @@
 
   // ---- テーマ (?ui= をシェルから引き継ぐ・既定 safari / Vivaldi は設定からのみ切替) ----
   const params = new URLSearchParams(location.search);
+  const KNOWN_UI = ["vivaldi", "safari", "original"];
   let ui = params.get("ui");
-  if (!-["vivaldi", "safari", "original"].includes(ui)) ui = "safari";
+  if (!KNOWN_UI.includes(ui)) ui = "safari";
   document.body.dataset.ui = ui;
   // システムのダークモード追従（settings の scheme はシェル側で管理するためここは OS 値のみ）
   function applyOsScheme() {
