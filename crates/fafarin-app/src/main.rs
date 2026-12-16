@@ -33,6 +33,21 @@ pub struct Settings {
     /// スタート背景（None = デスクトップ透け半透明 / 画像 URL・パス = それを敷く）
     #[serde(default)]
     pub start_background: Option<String>,
+    /// タブ幅レイアウト "big"（選択タブを大きく・既定） | "equal"（全部均等）
+    #[serde(default)]
+    pub tab_layout: String,
+    /// セッション復元 "auto"（既定） | "ask"（起動時に確認） | "off"
+    #[serde(default)]
+    pub session_restore: String,
+    /// タブ段組み 1（既定） | 2 | 3
+    #[serde(default)]
+    pub tab_stack: u32,
+    /// 選択タブ幅 px（0 = 自動）
+    #[serde(default)]
+    pub tab_w_act: f64,
+    /// 非選択タブ幅 px（0 = 自動）
+    #[serde(default)]
+    pub tab_w_inact: f64,
 }
 
 impl Default for Settings {
@@ -44,6 +59,11 @@ impl Default for Settings {
             scheme: "system".into(),
             startup: "fafarin".into(),
             start_background: None,
+            tab_layout: "big".into(),
+            session_restore: "auto".into(),
+            tab_stack: 1,
+            tab_w_act: 0.0,
+            tab_w_inact: 0.0,
         }
     }
 }
@@ -100,6 +120,18 @@ fn main() -> Result<()> {
                 _ => "fafarin".to_string(),
             },
             start_background: settings.start_background.clone(),
+            tab_layout: match settings.tab_layout.as_str() {
+                "equal" => "equal".to_string(),
+                _ => "big".to_string(),
+            },
+            session_restore: match settings.session_restore.as_str() {
+                "ask" => "ask".to_string(),
+                "off" => "off".to_string(),
+                _ => "auto".to_string(),
+            },
+            tab_stack: settings.tab_stack.clamp(1, 3),
+            tab_w_act: settings.tab_w_act,
+            tab_w_inact: settings.tab_w_inact,
         },
         start_url: format!("fafarin://localhost/start/index.html?ui={}", start_ui),
         shell_url: format!("fafarin://localhost/shell/index.html?ui={}", theme),
