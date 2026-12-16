@@ -10,6 +10,7 @@
   // ---- テーマ (?ui= をシェルから引き継ぐ・既定 safari / Vivaldi は設定からのみ切替) ----
   const params = new URLSearchParams(location.search);
   let ui = params.get("ui");
+  if (!!["vivaldi", "safari", "original"].includes(ui) === false) ui = "safari";
   if (!["vivaldi", "safari", "original"].includes(ui)) ui = "safari";
   document.body.dataset.ui = ui;
   // システムのダークモード追従（settings の scheme はシェル側で管理するためここは OS 値のみ）
@@ -198,7 +199,124 @@
   });
   $(".s-icloud-item")?.addEventListener("click", () => window.toast("iCloud タブを開きます"));
   $("#s-settings")?.addEventListener("click", openSettings);
-  $("#s-customize")?.addEventListener("click", () => window.toast("スタートページのカスタマイズ"));
+
+  // ---- ネイティブ実行フラグ（デスクトップ透け半透明はこれで発動） ----
+  if (window.fafarinNative) document.documentElement.classList.add("fafarin-native");
+
+  // ---- スタート背景設定（settings.start_background があれば壁紙を敷く。
+  // 無ければデスクトップ透け半透明のまま） ----
+  window.fafarin?.invoke?.("settings.get").then((v) => {
+    if (v && v.start_background) {
+      const bg = document.getElementById("sp-bg");
+      if (bg) {
+        bg.classList.add("has-image");
+        bg.style.backgroundImage = `url("${String(v.start_background).replace(/"/g, "%22")}")`;
+      }
+    }
+  }).catch(() => {});
+
+  // ---- 時間ウィジェット ----
+  const spwTime = $("#spw-time"), spwDate = $("#spw-date");
+  function tickClock() {
+    const n = new Date();
+    spwTime.textContent =
+      String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+    spwDate.textContent =
+      `${n.getMonth() + 1}月${n.getDate()}日(${"日月火水木金土"[n.getDay()]})`;
+  }
+  tickClock();
+  setInterval(tickClock, 15000);
+
+  // ---- ウィジェット エディットモード（掴んで移動・位置は localStorage 永続化） ----
+  const LS_POS = "fafarin.spw.pos.";
+  const spWidgets = $$(".spw");
+  function applySavedPos() {
+    spWidgets.forEach((w) => {
+      try {
+        const p = JSON.parse(localStorage.getItem(LS_POS + w.dataset.w) || "null");
+        if (p && typeof p.x === "number") {
+          w.style.right = "auto";
+          w.style.left = Math.max(6, Math.min(p.x, window.innerWidth - 60)) + "px";
+          w.style.top = Math.max(6, Math.min(p.y, window.innerHeight - 60)) + "px";
+        }
+      } catch (e) {}
+    });
+  }
+  applySavedPos();
+  window.addEventListener("resize", applySavedPos);
+  let editing = false;
+  function setEditing(on) {
+    editing = on;
+    document.body.classList.toggle("editing", on);
+    const done = document.getElementById("sp-edit-done");
+    if (done) done.hidden = !on;
+    const btn = $("#s-customize");
+    if (btn) btn.hidden = on;
+    if (on) window.toast("ウィジェットをドラッグで移動できます");
+  }
+  $("#s-customize")?.addEventListener("click", () => setEditing(true));
+  $("#sp-edit-done")?.addEventListener("click", () => setEditing(false));
+  spWidgets.forEach((w) => {
+    let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+    w.addEventListener("pointerdown", (e) => {
+      if (!editing) return;
+      e.preventDefault();
+      const r = w.getBoundingClientRect();
+      w.style.right = "auto";
+      w.style.left = r.left + "px";
+      w.style.top = r.top + "px";
+      drag = true;
+      sx = e.clientX; sy = e.clientY;
+      ox = r.left; oy = r.top;
+      w.setPointerCapture(e.pointerId);
+    });
+    w.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const nx = ox + (e.clientX - sx);
+      const ny = oy + (e.clientY - sy);
+      w.style.left = Math.max(6, Math.min(nx, window.innerWidth - 80)) + "px";
+      w.style.top = Math.max(6, Math.min(ny, window.innerHeight - 70)) + "px";
+    });
+    w.addEventListener("pointerup", () => {
+      if (!drag) return;
+      drag = false;
+      try {
+        localStorage.setItem(LS_POS + w.dataset.w, JSON.stringify({
+          x: parseFloat(w.style.left), y: parseFloat(w.style.top)
+        }));
+      } catch (e2) {}
+    });
+  });
+
+  // ---- 広告ブロッカーウィジェット（実統計 / adstats プッシュ連動） ----
+  function fmtBytes(b) {
+    if (!b || b <= 0) return "0 MB";
+    if (b < 1024 * 1024) return Math.round(b / 1024) + " KB";
+    if (b < 1024 * 1024 * 1024) return (b / (1024 * 1024)).toFixed(1).replace(".0", "") + " MB";
+    return (b / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+  function fmtTime(ms) {
+    if (!ms || ms <= 0) return "0 秒";
+    const s = Math.round(ms / 1000);
+    if (s < 60) return s + " 秒";
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + " 分" + (s % 60 ? (s % 60) + " 秒" : "");
+    return Math.floor(m / 60) + " 時間" + (m % 60 ? (m % 60) + " 分" : "");
+  }
+  function renderAd(v) {
+    if (!v) return;
+    const t = $("#spw-ad-total");
+    if (t) t.textContent = String(v.total || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const m = $("#spw-ad-mem");
+    if (m) m.textContent = fmtBytes(v.bytes);
+    const tt = $("#spw-ad-time");
+    if (tt) tt.textContent = fmtTime(v.timeSavedMs);
+  }
+  window.fafarin?.invoke?.("blocker.stats").then(renderAd).catch(() => {});
+  window.__fafarinHandlers = window.__fafarinHandlers || [];
+  window.__fafarinHandlers.push((ev) => {
+    if (ev && ev.type === "adstats") renderAd(ev);
+  });
 
   // ---- Chrome 拡張の実インストール（ext.install RPC / CRX ダウンロード + 展開） ----
   const CHROME_EXTS = [

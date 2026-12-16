@@ -4,17 +4,124 @@ body[data-ui="safari"] {
   --accent: #0a84ff;
   color: #1d1d1f;
   background: #e3e4e8 url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABVAJADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAwQAAQIFBgf/xAAjEAADAAIDAQABBQEAAAAAAAAAAQIDIQQREjETFCIyQVGB/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAECA//EABYRAQEBAAAAAAAAAAAAAAAAAAABEf/aAAwDAQACEQMRAD8A+9OjPoE7K9nRgyqNzQsqCTRAenoC3suq0BqtgHT0U6BK9FOygjoioB7NTQDKolVoEmSq0QR1s1NC7rZasoO6K9AHZSsBqaN+haaNqgEXZc0LujUMmqblhJYCWEhhBm9C91sNT0KZXsKIrKqwHop0NBlXYaBWH2x3FLYGkVfwMoM3GghO30ylRM+mB9BRHRJoC6Ll7GhuGETAQwqKjmdm8b2CCYvpho1Hw3L/AHEidFOH70VDMw6WgeTi0w+B+VsLWaUgObfGqV2K1p9HUzZ5cvZysr7phRsP8kdXjyukcfC+qR1eNekEOeUCypdGnYHJegEOV9FO9jPJfbFAqNmoezDNR9AbxfAsgsQZFRyQ+DbF+w2KumZV1MU/tQdQhHHyEkFXKX+jTDNykjn8ltf2GvlJr6JZsvpgCqn/AKZbKbJ2ATH9R0uO9I5mL6dLj/0WIZpgbYWgGQoTzvYuHzC/ZmqjNY/phm8f0BzF8DoDi+B5RYjjFd9F9GWZaT8jJ+RmGUAT8jLVNgjcgERCJEKgmL6dLj/0c3CtnW406QBKAZEOONAckaZUczOLDnJnoTa2SrFBMX0GFwrYD+BaGJkzx50hlQVHluBn/V8Hj8nz4/NjnJ57767XfXYakQhlQ2jPRCBVpG4RCAESL6IQqCYVtHY4i0QgDbS6B3K6IQg5vLlHPpbIQopoNgW0QhB1+MtI1z8/6Pgcnk+Pf4cVZPPfXfSb67/4QgH/2Q==") center / cover no-repeat fixed;
-  font-family: -apple-system, "SF Pro Text", "SF Pro", "Helvetica Neue",
-    "Liberation Sans", "Segoe UI Variable", "Segoe UI",
-    "Noto Sans CJK JP", "Meiryo", "Yu Gothic UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Helvetica Neue",
+    "Liberation Sans", "Noto Sans CJK JP", "Meiryo", "Yu Gothic UI", sans-serif;
 }
+/* ===== ネイティブモード: デスクトップ透け半透明 =====
+   実行フラグ（window.fafarinNative → html.fafarin-native）が立ったときのみ。
+   背景を半透明ベールにし、#sp-bg の backdrop-filter が「壁の向こうの
+   デスクトップ」をぼかす。設定でスタート背景を指定した場合は start.js が
+   #sp-bg を壁紙に差し替える（has-image）。 */
+html.fafarin-native body[data-ui="safari"] {
+  background: rgba(14, 14, 22, .34);
+}
+html.fafarin-native body[data-ui="safari"][data-scheme="dark"] {
+  background: rgba(8, 8, 14, .44);
+}
+html.fafarin-native body[data-ui="safari"] .sp-bg {
+  display: block;
+  position: fixed; inset: 0; z-index: 0;
+  background: transparent;
+  -webkit-backdrop-filter: blur(46px) saturate(1.35);
+  backdrop-filter: blur(46px) saturate(1.35);
+}
+html.fafarin-native body[data-ui="safari"] .sp-bg.has-image {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-size: cover;
+  background-position: center;
+}
+html.fafarin-native body[data-ui="safari"] .s-fav-label { color: rgba(255,255,255,.88); }
+html.fafarin-native body[data-ui="safari"] .s-fav-ico {
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 2px 10px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.4);
+}
+html.fafarin-native body[data-ui="safari"] .s-h,
+html.fafarin-native body[data-ui="safari"][data-scheme="dark"] .s-h { color: #f5f5f7; }
+html.fafarin-native body[data-ui="safari"] .s-customize {
+  background: rgba(255,255,255,.14);
+  color: #f2f2f5;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22), 0 1px 6px rgba(0,0,0,.18);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+/* ===== ウィジェット層（時間 / 広告ブロッカー・Safari 26 Liquid Glass 質感） ===== */
+.sp-widgets {
+  position: fixed; inset: 0; z-index: 25; pointer-events: none;
+}
+.spw {
+  pointer-events: auto;
+  position: absolute;
+  right: 26px;
+  border-radius: 22px;
+  padding: 16px 18px;
+  color: #f5f5f7;
+  background: rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(30px) saturate(1.7);
+  backdrop-filter: blur(30px) saturate(1.7);
+  box-shadow:
+    inset 0 0 0 .5px rgba(255,255,255,.34),
+    inset 0 1px 1px rgba(255,255,255,.30),
+    0 10px 34px rgba(0,0,0,.30);
+  transition: box-shadow .18s, transform .18s;
+}
+.spw:hover { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.42), inset 0 1px 1px rgba(255,255,255,.36), 0 14px 40px rgba(0,0,0,.34); }
+body[data-scheme="light"]:not(.fafarin-native-body) .spw { color: #f5f5f7; }
+.spw.spw-clock {
+  top: calc(var(--fafarin-hud-h, 84px) + 20px);
+  min-width: 168px;
+  text-align: center;
+}
+.spw-clock-time {
+  font-size: 42px; font-weight: 600; letter-spacing: .5px;
+  font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+.spw-clock-date { margin-top: 4px; font-size: 12.5px; color: rgba(255,255,255,.78); }
+.spw.spw-ad { top: calc(var(--fafarin-hud-h, 84px) + 138px); min-width: 236px; }
+.spw-ad-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.92);
+  padding-bottom: 9px;
+}
+.spw-ad-grid { display: grid; grid-template-columns: auto auto; gap: 7px 22px; }
+.spw-ad-cell { display: flex; flex-direction: column; gap: 1px; }
+.spw-ad-cell b {
+  font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums;
+  color: #fff; line-height: 1.15;
+}
+.spw-ad-cell span { font-size: 10.5px; color: rgba(255,255,255,.62); }
+.spw-ad-cell:last-child { grid-column: 1 / -1; }
+
+/* エディットモード（カスタマイズ）: ウィジェットを掴んで移動 */
+body.editing .panel, body.editing .s-home { filter: saturate(.9); }
+body.editing .spw {
+  cursor: grab;
+  animation: spw-jiggle 1.4s ease-in-out infinite;
+  box-shadow: inset 0 0 0 1.5px rgba(10,132,255,.55), inset 0 1px 1px rgba(255,255,255,.3), 0 10px 34px rgba(0,0,0,.3);
+}
+body.editing .spw:active { cursor: grabbing; animation-play-state: paused; }
+@keyframes spw-jiggle {
+  0%, 100% { transform: rotate(-.7deg); }
+  50% { transform: rotate(.7deg); }
+}
+.sp-edit-done {
+  position: fixed; right: 26px; top: calc(var(--fafarin-hud-h, 84px) + 16px);
+  z-index: 40; height: 32px; padding: 0 18px; border-radius: 16px;
+  background: #0a84ff; color: #fff; font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer; box-shadow: 0 4px 14px rgba(10,132,255,.4);
+}
+.sp-edit-done:hover { background: #2a94ff; }
+body:not(.editing) .sp-widgets { pointer-events: none; }
+body:not(.editing) .spw { pointer-events: none; }
+body.editing .spw { pointer-events: auto; }
 body[data-ui="safari"] .v-home,
 body[data-ui="safari"] .sp-nav,
 body[data-ui="safari"] .s-row-head,
 body[data-ui="safari"] .s-closed,
 body[data-ui="safari"] .s-privacy,
 body[data-ui="safari"] .s-icloud,
-body[data-ui="safari"] .s-customize,
 body[data-ui="safari"] .s-home h2:nth-of-type(2),
 body[data-ui="safari"] .s-home h2:nth-of-type(3) { display: none !important; }
 body[data-ui="safari"] .sp-bg { display: none; }
@@ -36,6 +143,20 @@ body[data-ui="safari"][data-scheme="dark"] .s-customize {
   color: #e8e8ec;
   box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14);
 }
+
+/* カスタマイズ / 設定ボタン（小さなガラスピル・コンテンツの下） */
+.s-customize {
+  display: inline-flex; align-items: center; gap: 7px;
+  align-self: flex-start;
+  height: 30px; padding: 0 16px; margin: 22px 0 0;
+  border-radius: 15px; border: none; cursor: pointer;
+  font-family: inherit; font-size: 12px;
+  background: rgba(120,120,128,.16); color: #1d1d1f;
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.08);
+  transition: background .12s;
+}
+.s-customize:hover { background: rgba(120,120,128,.26); }
+.s-customize + .s-customize { margin-left: 8px; }
 
 /* スタートページ本体（Figma の配置: 左寄せ・縦方向中央） */
 .s-home {
