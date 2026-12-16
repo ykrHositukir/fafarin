@@ -4,6 +4,7 @@ use crate::extensions;
 use crate::files;
 use crate::inject;
 use crate::rpc;
+use crate::rpc::load_session;
 use crate::tabs;
 use crate::tabs::Browser;
 use crate::EngineConfig;
@@ -47,6 +48,10 @@ pub struct State {
     /// 累計ブロック数 / 推定解放バイト（adstats.json に永続化）
     pub ad_total: u64,
     pub ad_bytes: u64,
+    /// 前回終了時のセッション（session.json・復元判定に使用）
+    pub saved_session: Option<Value>,
+    /// 「復元しない」を選択済みか（"ask" モードの再表示防止）
+    pub session_dismissed: bool,
 }
 
 /// fafarin:// URL を各プラットフォームのネイティブ形式へ変換。
@@ -82,8 +87,11 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
         adblock_taboff: HashSet::new(),
         ad_total: 0,
         ad_bytes: 0,
+        saved_session: None,
+        session_dismissed: false,
     };
     state.load_adstats();
+    state.saved_session = load_session(&state.cfg.data_dir);
     state
         .build(&event_loop, &proxy)
         .map_err(|e| {
@@ -121,7 +129,14 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
                     let _ = c.set_bounds(rpc::wry_rect(g));
                 }
             }
-            Event::LoopDestroyed => tracing::info!("Fafarin 終了"),
+            Event::LoopDestroyed => {
+                // 終了時にセッションを保存（次回起動の復元用）
+                let v = state.browser.session_json();
+                if let Ok(s) = serde_json::to_string(&v) {
+                    let _ = std::fs::write(state.cfg.data_dir.join("session.json"), s);
+                }
+                tracing::info!("Fafarin 終了");
+            }
             _ => {}
         }
     })
@@ -222,6 +237,14 @@ impl State {
         self.shell = Some(shell);
         self.content = Some(content);
         self.ctx = Some(ctx);
+        // セッション復元（"auto" のみ自動。"ask" は HUD がポップアップで確認）。
+        // 復元したらアクティブタブの URL を子 Webview へロードし直す。
+        if self.cfg.settings.session_restore == "auto" {
+            if let Some(url) = rpc::apply_saved_session(self) {
+                rpc::load_active(self, &url);
+                tracing::info!(url = %url, "前回のセッションを自動復元");
+            }
+        }
         Ok(())
     }
 
