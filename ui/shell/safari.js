@@ -37,8 +37,15 @@
   }).catch(() => { applySettings(); });
 
   /* ---- タブエンジン ---- */
+  /* onTabs はマウント直後（side / sideView がまだ初期化される前）にも呼ばれるため
+     TDZ を避ける遅延ガード付き。開かれるまで再描画は不要。 */
+  let sideReady = false;
   const Tabs = TabsCore.mount({
-    list: $("#tabs"), iframe: view, urlInput: $("#url-input"), startSrc: START
+    list: null, iframe: view, urlInput: $("#url-input"), startSrc: START,
+    onTabs: () => {
+      if (!sideReady) return;
+      if (!side.hidden && sideView === "tabs") renderSide();
+    }
   });
 
   /* デモ表示（?demo=N で N 枚のスタートタブ） */
@@ -159,6 +166,38 @@
     el.classList.add("s-ico");
     return el;
   }
+  /* ピン留め字形（srow の右端に表示） */
+  function pinMark() {
+    const p = document.createElement("span");
+    p.className = "s-pin";
+    p.innerHTML = '<svg viewBox="0 0 20 20"><path d="M10 2.8v6.4M7 9.2h6M10 9.2v7.6M6.6 16.8h6.8"/></svg>';
+    return p;
+  }
+  /* タブ行の右クリック → ピン留め / グループ / 閉じる */
+  function tabRowMenu(x, y, t) {
+    if (!window.MacMenu) return;
+    const inv = (m, p) => window.fafarin.invoke(m, p || {}).catch(() => {});
+    const items = [
+      { label: t.pinned ? "ピン留めを解除" : "タブをピン留め", action: () => inv("tabs.pin", { id: t.id, pinned: !t.pinned }) }
+    ];
+    const groups = Tabs.groups ? Tabs.groups() : [];
+    items.push({ sep: true });
+    items.push({ label: "新しいグループに追加", action: () => inv("groups.create", { tabId: t.id, name: "" }) });
+    groups.forEach((g) => {
+      if (t.group === g.id) {
+        items.push({ label: "「" + g.name + "」から外す", action: () => inv("tabs.setGroup", { id: t.id, group: null }) });
+      } else {
+        items.push({ label: "「" + g.name + "」へ追加", action: () => inv("tabs.setGroup", { id: t.id, group: g.id }) });
+      }
+    });
+    items.push({ sep: true });
+    items.push({
+      label: t.pinned ? "ピン留め中のため閉じません" : "タブを閉じる",
+      disabled: !!t.pinned,
+      action: () => inv("tabs.close", { id: t.id })
+    });
+    window.MacMenu.showMenu(x, y, items);
+  }
   function section(cap) {
     const d = document.createElement("div");
     d.className = "side-sec";
@@ -203,15 +242,52 @@
     body.innerHTML = "";
     const tabsArr = Tabs.all();
     if (sideView === "tabs") {
-      body.appendChild(section(tabsArr.length + " 個のタブ"));
-      tabsArr.forEach((t) => {
-        body.appendChild(srow(tabIcon(t), t.isStart ? "スタートページ" : t.title, {
+      /* タブグループ（存在すれば先に表示・色付き見出し） */
+      const groups = Tabs.groups ? Tabs.groups() : [];
+      groups.forEach((g) => {
+        const gh = document.createElement("div");
+        gh.className = "side-ghead";
+        const dot = document.createElement("span");
+        dot.className = "side-gdot";
+        dot.style.background = g.color || "#0a84ff";
+        const nm = document.createElement("span");
+        nm.textContent = g.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "削除";
+        rm.style.cssText = "margin-left:auto;font-size:10px;color:var(--side-ink);padding:2px 6px;border-radius:5px";
+        rm.addEventListener("click", () => window.fafarin.invoke("groups.remove", { id: g.id }).catch(() => {}));
+        gh.append(dot, nm, rm);
+        body.appendChild(gh);
+        tabsArr.filter((t) => t.group === g.id).forEach((t) => {
+          const row = srow(tabIcon(t), t.isStart ? "スタートページ" : t.title, {
+            active: !!t.active,
+            onClick: () => Tabs.activate(t)
+          });
+          if (t.pinned) row.classList.add("pinned");
+          row.appendChild(pinMark());
+          row.addEventListener("contextmenu", (e) => { e.preventDefault(); tabRowMenu(e.clientX, e.clientY, t); });
+          body.appendChild(row);
+        });
+      });
+      body.appendChild(section((tabsArr.length) + " 個のタブ"));
+      tabsArr.filter((t) => !t.group).forEach((t) => {
+        const row = srow(tabIcon(t), t.isStart ? "スタートページ" : t.title, {
           active: !!t.active,
           onClick: () => Tabs.activate(t)
-        }));
+        });
+        if (t.pinned) row.classList.add("pinned");
+        row.appendChild(pinMark());
+        row.addEventListener("contextmenu", (e) => { e.preventDefault(); tabRowMenu(e.clientX, e.clientY, t); });
+        body.appendChild(row);
       });
-      body.appendChild(section("タブグループ"));
-      body.appendChild(srow(starIcon(), "スタートページ", { onClick: () => Tabs.navigate(START) }));
+      /* 新規グループ作成（実グループ / タブは右クリックメニューから追加） */
+      const ng = document.createElement("button");
+      ng.type = "button";
+      ng.className = "side-empty";
+      ng.textContent = "＋ 新規タブグループ";
+      ng.addEventListener("click", () => window.fafarin.invoke("groups.create", { name: "" }).catch(() => {}));
+      body.appendChild(ng);
       body.appendChild(section("iCloud タブ"));
       body.appendChild(srow(deviceIcon("phone"), "TOSHIB's iPhone — (4) The Verge × Elon", {
         onClick: () => TabsCore.toast("iCloud タブはこのデバイスでは利用できません")
@@ -548,4 +624,8 @@
 
   /* シェル UI 上での右クリックは無効化（コンテンツ側の Mac メニューと統一） */
   document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  /* サイドバーが開いた状態で起動した場合（プレビュー等）の初回描画 */
+  sideReady = true;
+  if (!side.hidden && sideView === "tabs") renderSide();
 })();
