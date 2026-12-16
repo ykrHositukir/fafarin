@@ -43,6 +43,11 @@ input, select { font-family: inherit; }
 svg { display: block; }
 input { user-select: text; }
 
+/* Liquid Glass ページ内 HUD 分の上部余白（ネイティブモードのみ） */
+html[data-fafarin-hud] .set-win {
+  padding-top: var(--fafarin-hud-h, 52px);
+}
+
 .set-win { display: flex; height: 100vh; }
 
 /* ── サイドバー ── */
