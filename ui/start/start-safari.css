@@ -67,6 +67,13 @@ body[data-ui="safari"][data-scheme="dark"] .s-customize {
 .s-fav:active .s-fav-ico { transform: scale(.95); }
 .s-fav-label { font-size: 11px; color: #1d1d1f; text-align: center; line-height: 1.25; max-width: 70px; }
 
+/* Liquid Glass ページ内 HUD 分の上部余白
+   （ネイティブモードのみ。hud.js が起動時に html へ data 属性 + 高さ変数を付与。
+   開発モードの iframe 配置ではシェルのツールバーが外側にかかるため余白は不要） */
+html[data-fafarin-hud] .s-home {
+  padding-top: calc(var(--fafarin-hud-h, 52px) + 16px);
+}
+
 body[data-ui="safari"] ::-webkit-scrollbar { width: 8px; height: 8px; }
 body[data-ui="safari"] ::-webkit-scrollbar-thumb {
   background: rgba(0,0,0,.2); border-radius: 4px;
