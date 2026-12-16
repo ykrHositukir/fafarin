@@ -1,3 +1,4 @@
+
   /* ---------- スタイル 1/2（トークン / ツールバー / カプセル / ピル / タブ） ----------
      サイズ仕様（ユーザー指定）:
        - ツールバーボタン（カプセル）は従来の 6/7（36→31px、中 28→24px）
@@ -77,52 +78,52 @@
     ".pill .mag { flex: none; width: 12px; height: 12px; color: #86868b; stroke-width: 1.7; }" +
     ".pill input { flex: 1; min-width: 0; height: 100%; background: transparent; border: none; outline: none; color: inherit; font-size: 13px; font-weight: 510; text-align: left; caret-color: #0a84ff; }" +
     ".pill input::placeholder { color: #86868b; font-weight: 400; }" +
-    "/* 選択ハイライトは既定の青ではなく中立グレー（UI ドラッグで青くならない） */" +
-    "\".pill input::selection { background: rgba(120,120,128,.32); }" +
-    "\".hud[data-scheme='dark'] .pill input::selection { background: rgba(255,255,255,.28); }" +
-    "\".pill input:not(:placeholder-shown) { text-align: center; }" +
-    "\".pill .mini { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #86868b; transition: background .12s, color .12s, transform .16s cubic-bezier(.34,1.56,.64,1); }" +
-    "\".pill .mini svg { width: 12px; height: 12px; stroke-width: 1.7; }" +
-    "\".pill .mini:hover { background: rgba(0,0,0,.08); color: #1d1d1f; }" +
-    "\".hud[data-scheme='dark'] .pill .mini:hover { background: rgba(255,255,255,.14); color: #f2f2f5; }" +
-    "\".pill .mini:active { transform: scale(.86); }" +
-    "\".pill:focus-within { background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), 0 0 0 3px rgba(10,132,255,.28), 0 1px 2px rgba(0,0,0,.12); }" +
-    "\".hud[data-scheme='dark'] .pill:focus-within { background: rgba(58,58,62,.85); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2), 0 0 0 3px rgba(10,132,255,.35); }" +
-    "\"#h-tr.busy { color: #0a84ff; animation: hudspin 1s linear infinite; }" +
-    "\"@keyframes hudspin { to { transform: rotate(360deg); } }" +
+    /* 選択ハイライトは既定の青ではなく中立グレー（UI ドラッグで青くならない） */
+    ".pill input::selection { background: rgba(120,120,128,.32); }" +
+    ".hud[data-scheme='dark'] .pill input::selection { background: rgba(255,255,255,.28); }" +
+    ".pill input:not(:placeholder-shown) { text-align: center; }" +
+    ".pill .mini { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #86868b; transition: background .12s, color .12s, transform .16s cubic-bezier(.34,1.56,.64,1); }" +
+    ".pill .mini svg { width: 12px; height: 12px; stroke-width: 1.7; }" +
+    ".pill .mini:hover { background: rgba(0,0,0,.08); color: #1d1d1f; }" +
+    ".hud[data-scheme='dark'] .pill .mini:hover { background: rgba(255,255,255,.14); color: #f2f2f5; }" +
+    ".pill .mini:active { transform: scale(.86); }" +
+    ".pill:focus-within { background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), 0 0 0 3px rgba(10,132,255,.28), 0 1px 2px rgba(0,0,0,.12); }" +
+    ".hud[data-scheme='dark'] .pill:focus-within { background: rgba(58,58,62,.85); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2), 0 0 0 3px rgba(10,132,255,.35); }" +
+    "#h-tr.busy { color: #0a84ff; animation: hudspin 1s linear infinite; }" +
+    "@keyframes hudspin { to { transform: rotate(360deg); } }" +
 
-    "/* ===== ダウンロードボタン（丸 + 内側に字形、円周が進捗リングになる） ===== */" +
-    "\"#h-dl svg { width: 17px; height: 17px; stroke-width: 1.5; }" +
-    "\"#h-dl .rb { stroke: currentColor; opacity: .30; }" +
-    "\"#h-dl .rf { stroke: #0a84ff; stroke-dasharray: 51.5; stroke-dashoffset: 51.5; transition: stroke-dashoffset .25s ease, opacity .2s; }" +
-    "\"#h-dl .ar { stroke: currentColor; }" +
-    "\"#h-dl.done .rf { stroke: #30d158; }" +
+    /* ===== ダウンロードボタン（丸 + 内側に字形、円周が進捗リングになる） ===== */
+    "#h-dl svg { width: 17px; height: 17px; stroke-width: 1.5; }" +
+    "#h-dl .rb { stroke: currentColor; opacity: .30; }" +
+    "#h-dl .rf { stroke: #0a84ff; stroke-dasharray: 51.5; stroke-dashoffset: 51.5; transition: stroke-dashoffset .25s ease, opacity .2s; }" +
+    "#h-dl .ar { stroke: currentColor; }" +
+    "#h-dl.done .rf { stroke: #30d158; }" +
 
-    "/* ===== 長押し蓄積リング（広告ブロッカー恒久除外） ===== */" +
-    "\".press { position: relative; }" +
-    "\".press .ring { position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;" +
-    "\"  background: conic-gradient(#0a84ff calc(var(--p, 0) * 1%), rgba(10,132,255,.14) 0);" +
-    "\"  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
-    "\"  mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
-    "\"  opacity: 0; transition: opacity .12s; filter: drop-shadow(0 0 3px rgba(10,132,255,.6)); }" +
-    "\".press.pressing .ring { opacity: 1; }" +
-    "\".press.pressing { color: #0a84ff; transform: scale(.9); }" +
-    "\".press.done .ring { background: conic-gradient(#30d158 100%, rgba(48,209,88,.2) 0); opacity: 1; }" +
+    /* ===== 長押し蓄積リング（広告ブロッカー恒久除外） ===== */
+    ".press { position: relative; }" +
+    ".press .ring { position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;" +
+    "  background: conic-gradient(#0a84ff calc(var(--p, 0) * 1%), rgba(10,132,255,.14) 0);" +
+    "  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
+    "  mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
+    "  opacity: 0; transition: opacity .12s; filter: drop-shadow(0 0 3px rgba(10,132,255,.6)); }" +
+    ".press.pressing .ring { opacity: 1; }" +
+    ".press.pressing { color: #0a84ff; transform: scale(.9); }" +
+    ".press.done .ring { background: conic-gradient(#30d158 100%, rgba(48,209,88,.2) 0); opacity: 1; }" +
 
-    "/* ===== セッション復元バー（起動時「復元しますか？」・上から降りてくる） ===== */" +
-    "\".rbar { position: fixed; left: 50%; top: calc(var(--tb-h, 52px) + var(--tabbar-h, 32px) + 8px);" +
-    "\"  transform: translateX(-50%); z-index: 4; pointer-events: auto;" +
-    "\"  display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 15px;" +
-    "\"  background: rgba(246,246,248,.88); -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7);" +
-    "\"  box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 2px 10px rgba(0,0,0,.18), 0 14px 38px rgba(0,0,0,.26);" +
-    "\"  font-size: 12.5px; color: #1d1d1f; max-width: 78vw; }" +
-    "\".rbar[hidden] { display: none; }" +
-    "\".rbar .rb-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
-    "\".rbar button { flex: none; height: 24px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 510;" +
-    "\"  transition: background .12s, transform .16s cubic-bezier(.34,1.56,.64,1); }" +
-    "\".rbar .rb-ok { background: #0a84ff; color: #fff; } .rbar .rb-ok:hover { background: #0a7ae8; }" +
-    "\".rbar .rb-no { color: #4c4c4c; } .rbar .rb-no:hover { background: rgba(0,0,0,.07); }" +
-    "\".rbar button:active { transform: scale(.94); }" +
-    "\".hud[data-scheme='dark'] .rbar { background: rgba(40,40,44,.9); color: #f2f2f5; box-shadow: 0 0 0 .5px rgba(255,255,255,.16), 0 2px 10px rgba(0,0,0,.4), 0 14px 38px rgba(0,0,0,.5); }" +
-    "\".hud[data-scheme='dark'] .rbar .rb-no { color: #cfcfd4; }";
+    /* ===== セッション復元バー（起動時「復元しますか？」・上から降りてくる） ===== */
+    ".rbar { position: fixed; left: 50%; top: calc(var(--tb-h, 52px) + var(--tabbar-h, 32px) + 8px);" +
+    "  transform: translateX(-50%); z-index: 4; pointer-events: auto;" +
+    "  display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 15px;" +
+    "  background: rgba(246,246,248,.88); -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7);" +
+    "  box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 2px 10px rgba(0,0,0,.18), 0 14px 38px rgba(0,0,0,.26);" +
+    "  font-size: 12.5px; color: #1d1d1f; max-width: 78vw; }" +
+    ".rbar[hidden] { display: none; }" +
+    ".rbar .rb-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
+    ".rbar button { flex: none; height: 24px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 510;" +
+    "  transition: background .12s, transform .16s cubic-bezier(.34,1.56,.64,1); }" +
+    ".rbar .rb-ok { background: #0a84ff; color: #fff; } .rbar .rb-ok:hover { background: #0a7ae8; }" +
+    ".rbar .rb-no { color: #4c4c4c; } .rbar .rb-no:hover { background: rgba(0,0,0,.07); }" +
+    ".rbar button:active { transform: scale(.94); }" +
+    ".hud[data-scheme='dark'] .rbar { background: rgba(40,40,44,.9); color: #f2f2f5; box-shadow: 0 0 0 .5px rgba(255,255,255,.16), 0 2px 10px rgba(0,0,0,.4), 0 14px 38px rgba(0,0,0,.5); }" +
+    ".hud[data-scheme='dark'] .rbar .rb-no { color: #cfcfd4; }";
   root.appendChild(style);
