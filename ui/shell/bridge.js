@@ -61,10 +61,14 @@
       "tabs.list": [],
       "settings.get": {
         ui_theme: "safari", default_search_engine: "google",
-        toolbar: "safari2", scheme: "system", startup: "fafarin"
+        toolbar: "safari2", scheme: "system", startup: "fafarin",
+        start_background: null
       },
       "ext.list": [],
-      "blocker.stats": { blocked: 1337, trackers: 89, domains: 42 },
+      "blocker.stats": {
+        enabled: true, exclusions: [], tabOff: false,
+        total: 1337, bytes: 187648000, timeSavedMs: 534800, host: ""
+      },
       "weather.current": {
         city: "津市", temp: 14.2,
         description: "晴れ・風 2.5 m/s",

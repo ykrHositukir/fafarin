@@ -248,3 +248,6 @@ html[data-scheme="dark"] ::-webkit-scrollbar-thumb {
 html[data-scheme="dark"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(255,255,255,.32); background-clip: content-box;
 }
+
+/* 無効化ボタン（スタートページ/設定画面の共有など・本家 Safari 準拠のグレーアウト） */
+.tb button:disabled { opacity: .32; pointer-events: none; }

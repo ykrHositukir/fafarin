@@ -4,7 +4,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
-  font-family: "Segoe UI Variable", "Segoe UI", "SF Pro Text", "Meiryo", "Yu Gothic UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", "Noto Sans CJK JP", "Meiryo", "Yu Gothic UI", sans-serif;
   overflow: hidden;
   font-size: 13px;
   user-select: none;
