@@ -40,6 +40,21 @@ pub struct EngineSettings {
     /// スタート背景（None ならデスクトップが透ける半透明・画像 URL/パスならそれを敷く）
     #[serde(default)]
     pub start_background: Option<String>,
+    /// タブ幅レイアウト "big"（選択タブを大きく・既定） | "equal"（全部均等）
+    #[serde(default = "default_tab_layout")]
+    pub tab_layout: String,
+    /// セッション復元 "auto"（自動・既定） | "ask"（起動時に確認） | "off"
+    #[serde(default = "default_session_restore")]
+    pub session_restore: String,
+    /// タブ段組み 1（オフ・既定） | 2 | 3（入りきらない時 二重/三重タブ）
+    #[serde(default)]
+    pub tab_stack: u32,
+    /// 選択タブの幅 px（0 = 自動）
+    #[serde(default)]
+    pub tab_w_act: f64,
+    /// 非選択タブの幅 px（0 = 自動）
+    #[serde(default)]
+    pub tab_w_inact: f64,
 }
 
 fn default_toolbar() -> String {
@@ -51,6 +66,12 @@ fn default_scheme() -> String {
 fn default_startup() -> String {
     "fafarin".into()
 }
+fn default_tab_layout() -> String {
+    "big".into()
+}
+fn default_session_restore() -> String {
+    "auto".into()
+}
 
 impl Default for EngineSettings {
     fn default() -> Self {
@@ -61,6 +82,11 @@ impl Default for EngineSettings {
             scheme: default_scheme(),
             startup: default_startup(),
             start_background: None,
+            tab_layout: default_tab_layout(),
+            session_restore: default_session_restore(),
+            tab_stack: 1,
+            tab_w_act: 0.0,
+            tab_w_inact: 0.0,
         }
     }
 }
@@ -154,5 +180,10 @@ mod tests {
         assert_eq!(s.toolbar, "safari2");
         assert_eq!(s.scheme, "system");
         assert_eq!(s.startup, "fafarin");
+        assert_eq!(s.tab_layout, "big");
+        assert_eq!(s.session_restore, "auto");
+        assert_eq!(s.tab_stack, 1);
+        assert_eq!(s.tab_w_act, 0.0);
+        assert_eq!(s.tab_w_inact, 0.0);
     }
 }
