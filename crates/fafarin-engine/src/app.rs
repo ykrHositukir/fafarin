@@ -35,6 +35,8 @@ pub struct State {
     pub exts: Vec<extensions::InstalledExt>,
     /// Linux（WebKitGTK）向けに WebContext を Webview と同じ期間生存させる
     pub ctx: Option<WebContext>,
+    /// 起動後最初の HUD 表示でのみドロップアニメを再生するフラグ
+    pub boot_anim_done: bool,
 }
 
 /// fafarin:// URL を各プラットフォームのネイティブ形式へ変換。
@@ -64,6 +66,7 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
         cfg,
         exts: Vec::new(),
         ctx: None,
+        boot_anim_done: false,
     };
     state
         .build(&event_loop, &proxy)
@@ -146,6 +149,9 @@ impl State {
             .context("シェル Webview 生成に失敗")?;
 
         // ---- コンテンツ（実サイト・子 Webview） ----
+        // Safari テーマではページ内 HUD（Liquid Glass）がツールバーを描くため
+        // 子 WebView を窓全面（y=0）に置く。Vivaldi / Original は従来どおり
+        // シェルのツールバー帯（88px）の下に置く。
         let bundle2 = bundle;
         let exts_c = exts_dir;
         let proxy_c = proxy.clone();
@@ -153,10 +159,10 @@ impl State {
         let proxy_t = proxy.clone();
         let proxy_nw = proxy.clone();
         let start = self.cfg.start_url.clone();
-        // ui.geometry 到着前の仮置き。テーマ別ツールバー帯の高さ（Safari 52px）。
-        let tb_h = match self.cfg.settings.theme.as_str() {
-            "vivaldi" | "original" => 88.0,
-            _ => 52.0,
+        let full_h = 832.0f64;
+        let (c_x, c_y) = match self.cfg.settings.theme.as_str() {
+            "vivaldi" | "original" => (0.0, 88.0),
+            _ => (0.0, 0.0),
         };
         let content = WebViewBuilder::new_with_web_context(&mut ctx)
             .with_custom_protocol("fafarin".into(), move |_, req| {
@@ -184,7 +190,7 @@ impl State {
             })
             .with_autoplay(true)
             .with_devtools(true)
-            .with_bounds(rpc::wry_rect((0.0, tb_h, 1280.0, 744.0)))
+            .with_bounds(rpc::wry_rect((c_x, c_y, 1280.0, full_h - c_y)))
             .with_url(start)
             .build_as_child(&win)
             .context("コンテンツ Webview 生成に失敗")?;
@@ -226,31 +232,29 @@ impl State {
                     rpc::deliver(w, inner_id, res);
                 }
             }
+            Some("drag") => {
+                // ページ内 HUD の空き帯ドラッグ → ウィンドウ移動
+                if let Some(w) = self.window.as_ref() {
+                    let _ = w.drag_window();
+                }
+            }
             Some("ctx") => {
-                // コンテンツ側の右クリック → シェルの Mac 風メニューへ転送。
-                // clientX/Y は子 Webview 内座標のため、報告済み geometry を
-                // 加算してシェル座標へ変換する。
-                let x = outer.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                let y = outer.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                let (gx, gy) = self
-                    .browser
-                    .geom
-                    .map(|g| (g.0, g.1))
-                    .unwrap_or((0.0, 52.0));
+                // コンテンツ側の右クリック → ページ内 HUD の Mac 風メニューへ。
+                // HUD は子 Webview 内に存在するため座標はそのまま使える。
                 let ev = serde_json::json!({
                     "type": "ctxmenu",
-                    "x": gx + x,
-                    "y": gy + y,
+                    "x": outer.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    "y": outer.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0),
                     "href": outer.get("href").and_then(|v| v.as_str()).unwrap_or(""),
                     "src": outer.get("src").and_then(|v| v.as_str()).unwrap_or(""),
                     "text": outer.get("text").and_then(|v| v.as_str()).unwrap_or(""),
                 });
-                if let Some(s) = self.shell.as_ref() {
+                if let Some(c) = self.content.as_ref() {
                     let js = format!(
                         "window.__fafarinEvent({})",
                         serde_json::to_string(&ev).unwrap_or_else(|_| "null".into())
                     );
-                    let _ = s.evaluate_script(js.as_str());
+                    let _ = c.evaluate_script(js.as_str());
                 }
             }
             Some("page") => {
