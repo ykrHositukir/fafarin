@@ -15,7 +15,7 @@
   --sep: #d6d6d9;
   --tab-active: rgba(255,255,255,.72);
   --tab-active-line: rgba(255,255,255,.9);
-  --side-bg: rgba(240,240,243,.88);
+  --side-bg: rgba(238,238,243,.55);
   --side-line: rgba(0,0,0,.08);
   --side-ink: #6e6e73;
   --side-seg: rgba(120,120,128,.14);
@@ -33,6 +33,8 @@
   /* ネイティブモード（子 WebView 配置）で参照する寸法 */
   --tb-h: 52px;
   --side-w: 232px;
+  /* サイドタブ帯の端余白（ウィンドウ端まで行かない浮遊カード） */
+  --side-gap: 6px;
 }
 html[data-scheme="dark"] {
   color-scheme: dark;
@@ -46,7 +48,7 @@ html[data-scheme="dark"] {
   --sep: #464649;
   --tab-active: rgba(110,110,115,.42);
   --tab-active-line: rgba(255,255,255,.18);
-  --side-bg: rgba(34,34,36,.9);
+  --side-bg: rgba(30,30,34,.55);
   --side-line: rgba(255,255,255,.08);
   --side-ink: #98989d;
   --ov-bg: rgba(16,16,18,.82);

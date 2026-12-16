@@ -66,10 +66,11 @@
       cfg.urlInput.value = !active || isStart(active) ? "" : (hostOf(active.url) || active.url);
     }
     function setActive(t) {
-      if (active) { active.row.classList.remove("active"); active.active = false; }
-      active = t; t.active = true; t.row.classList.add("active");
+      if (active) { if (active.row) active.row.classList.remove("active"); active.active = false; }
+      active = t; t.active = true; if (t.row) t.row.classList.add("active");
       syncInput();
       if (cfg.onActive) cfg.onActive(t);
+      if (cfg.onTabs) cfg.onTabs(tabs, [], active);
     }
     function makeRow(t) {
       const b = document.createElement("button");
@@ -96,23 +97,27 @@
     }
     function create(opts) {
       const t = { title: (opts && opts.title) || "スタートページ", url: (opts && opts.url) || cfg.startSrc, active: false };
-      t.row = makeRow(t);
-      t.row.addEventListener("click", (e) => {
-        if (e.target.closest(".t-close")) { close(t); return; }
-        if (t !== active) activate(t);
-      });
-      list.appendChild(t.row);
+      if (list) {
+        t.row = makeRow(t);
+        t.row.addEventListener("click", (e) => {
+          if (e.target.closest(".t-close")) { close(t); return; }
+          if (t !== active) activate(t);
+        });
+        list.appendChild(t.row);
+      }
       tabs.push(t);
       setCount();
+      if (cfg.onTabs) cfg.onTabs(tabs, [], active);
       return t;
     }
     function close(t) {
       if (tabs.length <= 1) { toast("最後のタブは閉じられません"); return; }
       const i = tabs.indexOf(t), was = active === t;
       tabs.splice(i, 1);
-      t.row.remove();
+      if (t.row) t.row.remove();
       if (was) activate(tabs[Math.max(0, i - 1)]);
       setCount();
+      if (cfg.onTabs) cfg.onTabs(tabs, [], active);
     }
     function navigate(input) {
       const url = normalize(input);

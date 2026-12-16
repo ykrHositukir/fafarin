@@ -77,15 +77,21 @@ body[data-mode="safari1"] .pill {
   flex: 0 1 520px; margin-left: auto; margin-right: auto;
 }
 
-/* ── サイドバー（Mac Safari 形式: 3 表示切替 + セクション一覧） ── */
+/* ── サイドバー（Mac Safari 形式: 3 表示切替 + セクション一覧） ──
+   サイドタブモードの仕様:
+   - 背景はスタートページ背景の「ぼかしバージョン」（デスクトップ透け + 強 blur）
+   - ツールバー領域まで進出（top: 0 から）し、アドレス/『<>』より左はすべて帯
+   - ただしウィンドウ端までは行かない（--side-gap の余白 + 角丸フローティングカード） */
 .side {
-  position: absolute; top: 0; bottom: 0; left: 0; width: var(--side-w, 232px);
+  position: absolute; top: var(--side-gap, 6px); bottom: var(--side-gap, 6px); left: var(--side-gap, 6px);
+  width: var(--side-w, 232px);
   z-index: 20; display: flex; flex-direction: column;
-  padding: 58px 10px 10px;
+  padding: 56px 10px 10px;
+  border-radius: 18px;
   background: var(--side-bg);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-  box-shadow: .5px 0 0 var(--side-line);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  backdrop-filter: blur(40px) saturate(1.8);
+  box-shadow: inset 0 0 0 .5px var(--glass-brd), 0 10px 34px rgba(0,0,0,.16);
 }
 .side[hidden] { display: none; }
 .side-seg {
@@ -137,6 +143,23 @@ body[data-mode="safari1"] .pill {
 .side-empty { padding: 10px; font-size: 12px; color: var(--side-ink); }
 button.side-empty { text-align: left; color: var(--accent); border-radius: 7px; width: 100%; }
 button.side-empty:hover { background: var(--side-seg); }
+
+/* ── サイドバー内 タブグループ / ピン留め表示 ── */
+.side-ghead {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 8px 4px; font-size: 11px; font-weight: 600; color: var(--side-ink);
+}
+.side-gdot {
+  flex: none; width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14);
+}
+.srow .s-pin {
+  flex: none; width: 13px; height: 13px; margin-left: auto;
+  display: none; align-items: center; justify-content: center; color: var(--accent);
+}
+.srow .s-pin svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.srow.pinned .s-pin { display: inline-flex; }
+.srow.pinned .s-x { display: none !important; }
 .side-foot {
   margin-top: auto; padding: 8px 6px 0;
   display: flex; align-items: center; justify-content: space-between;
@@ -216,7 +239,7 @@ html[data-scheme="dark"] .ov-thumb img { background: rgba(255,255,255,.9); }
    hud.js（Liquid Glass）がツールバーを描く。シェルのツールバー帯は退場し、
    サイドバー開時は左帯にトラフィックライト + サイドバーボタンのみ残す。 */
 html.native .content { top: 0; }
-html.native.side-open .content { left: var(--side-w, 232px); }
+html.native.side-open .content { left: calc(var(--side-w, 232px) + var(--side-gap, 6px)); }
 html.native .tb { display: none; }
 html.native.side-open .tb {
   display: flex;
