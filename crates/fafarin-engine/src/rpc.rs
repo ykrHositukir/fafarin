@@ -42,6 +42,8 @@ pub fn dispatch(
             if let Some(url) = st.browser.close_tab(id) {
                 load_active(st, &url);
             }
+            // 一時オフはタブ単位 → 閉じたタブのフラグを落とす
+            st.adblock_taboff.remove(&id);
             emit_tabs(st);
             Ok(Value::Bool(true))
         }
@@ -102,6 +104,13 @@ pub fn dispatch(
                 let _ = c.reload();
             }
             Ok(Value::Bool(true))
+        }
+        "nav.start" => {
+            // ホームボタン: アクティブタブをスタートページへ戻す
+            let u = st.cfg.start_url.clone();
+            navigate_active(st, &u);
+            emit_tabs(st);
+            Ok(json!({"url": u}))
         }
         // ---- UI 幾何（コンテンツ領域の報告） ----
         "ui.geometry" => {
@@ -252,6 +261,15 @@ pub fn dispatch(
                 st.cfg.settings.search_engine = v.to_string();
                 st.browser.engine = v.to_string();
             }
+            if let Some(v) = patch.get("start_background") {
+                // null / 空文字でクリア（デスクトップ透け半透明に戻る）
+                st.cfg.settings.start_background = match v {
+                    Value::Null => None,
+                    Value::String(s) if s.trim().is_empty() => None,
+                    Value::String(s) => Some(s.clone()),
+                    _ => st.cfg.settings.start_background.clone(),
+                };
+            }
             save_settings(st);
             if theme_changed {
                 // テーマ変更はシェル全体の再読込が必要（Vivaldi は別レイアウト）
@@ -355,8 +373,71 @@ pub fn dispatch(
                 _ => Ok(Value::Bool(true)),
             }
         }
-        // ---- スタブ群（将来実装） ----
-        "blocker.stats" => Ok(json!({"blocked": 1337, "trackers": 89, "domains": 42})),
+        // ---- 広告ブロッカー（実統計: AD_BLOCK_JS の blocker.report が正本） ----
+        "blocker.stats" => Ok(json!({
+            "enabled": st.adblock_on,
+            "exclusions": st.adblock_excl.iter().collect::<Vec<_>>(),
+            "tabOff": st.adblock_taboff.contains(&st.browser.active),
+            "total": st.ad_total,
+            "bytes": st.ad_bytes,
+            // 推定: 広告 1 個あたり描画待ち ~0.4 秒
+            "timeSavedMs": st.ad_total.saturating_mul(400),
+            "host": st.browser.active_tab().map(|t| tabs::host_of(&t.url)).unwrap_or_default(),
+        })),
+        "blocker.setEnabled" => {
+            let on = p("enabled").as_bool().unwrap_or(true);
+            st.adblock_on = on;
+            if on {
+                // 仕様: 長押し除外は「ブロッカーをオンにするまで」→ ON への再切替で解消
+                st.adblock_excl.clear();
+            }
+            st.save_adstats();
+            rpc::emit_adstats(st);
+            Ok(Value::Bool(true))
+        }
+        "blocker.excludeSite" => {
+            let host = p("host").as_str().unwrap_or("").trim().to_string();
+            if !host.is_empty() {
+                st.adblock_excl.insert(host);
+                st.save_adstats();
+                rpc::emit_adstats(st);
+            }
+            Ok(Value::Bool(true))
+        }
+        "blocker.includeSite" => {
+            let host = p("host").as_str().unwrap_or("").trim().to_string();
+            if !host.is_empty() {
+                st.adblock_excl.remove(&host);
+                st.save_adstats();
+                rpc::emit_adstats(st);
+            }
+            Ok(Value::Bool(true))
+        }
+        "blocker.setTab" => {
+            // 通常オフ=タブ一時オフ（タブを閉じると解消）
+            let off = p("off").as_bool().unwrap_or(false);
+            let id = p("tabId").as_u64().unwrap_or(st.browser.active);
+            if off {
+                st.adblock_taboff.insert(id);
+            } else {
+                st.adblock_taboff.remove(&id);
+            }
+            rpc::emit_adstats(st);
+            Ok(Value::Bool(true))
+        }
+        "blocker.report" => {
+            // AD_BLOCK_JS からの差分報告を累積・永続化して UI へ通知
+            let n = p("n").as_u64().unwrap_or(0);
+            let bytes = p("bytes").as_u64().unwrap_or(0);
+            if n > 0 || bytes > 0 {
+                st.ad_total = st.ad_total.saturating_add(n);
+                st.ad_bytes = st.ad_bytes.saturating_add(bytes);
+                st.save_adstats();
+                rpc::emit_adstats(st);
+                tracing::info!(n = n, bytes = bytes, "広告ブロック報告");
+            }
+            Ok(Value::Bool(true))
+        }
         "weather.current" => Ok(json!({
             "city": "津市", "temp": 14.2, "description": "晴れ・風 2.5 m/s",
             "pop": 16, "humidity": 65, "sunrise": "07:04", "sunset": "16:49"
@@ -446,6 +527,20 @@ pub fn emit_tabs(st: &State) {
     emit_event(st, &ev);
 }
 
+/// 広告ブロッカー状態を UI（シェル + ページ内 HUD / スタート）へ通知。
+pub fn emit_adstats(st: &State) {
+    let ev = json!({
+        "type": "adstats",
+        "enabled": st.adblock_on,
+        "exclusions": st.adblock_excl.iter().collect::<Vec<_>>(),
+        "total": st.ad_total,
+        "bytes": st.ad_bytes,
+        "timeSavedMs": st.ad_total.saturating_mul(400),
+        "host": st.browser.active_tab().map(|t| tabs::host_of(&t.url)).unwrap_or_default(),
+    });
+    emit_event(st, &ev);
+}
+
 /// RPC 応答を cefQuery の onSuccess へ届ける。
 pub fn deliver(wv: &WebView, id: i64, result: Result<Value, String>) {
     let env = match result {
@@ -472,6 +567,7 @@ fn save_settings(st: &State) {
         "toolbar": st.cfg.settings.toolbar,
         "scheme": st.cfg.settings.scheme,
         "startup": st.cfg.settings.startup,
+        "start_background": st.cfg.settings.start_background,
     });
     let path = st.cfg.data_dir.join("settings.json");
     if let Ok(s) = serde_json::to_string_pretty(&v) {

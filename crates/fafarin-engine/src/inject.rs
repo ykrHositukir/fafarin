@@ -73,6 +73,9 @@ pub const CONTENT_SCRIPT: &str = concat!(
     r#"(function () {
   if (window.__fafarinShim) return;
   window.__fafarinShim = true;
+  /* ネイティブ実行フラグ（トップフレームのみ。シェル iframe のプレビューでは
+     立たないため、スタートページはこれで「デスクトップ透け半透明」を判定する） */
+  try { if (window.top === window && window.ipc) window.fafarinNative = true; } catch (e) {}
   var cbs = {};
   window.cefQuery = function (o) {
     try {
@@ -168,6 +171,109 @@ pub const CONTENT_SCRIPT: &str = concat!(
     include_str!("../../../ui/shell/hud/06-events.js")
 );
 
+/// 広告ブロックスクリプト（ページロード完了後にエンジン判断で注入）。
+///
+/// 高精度セレクタに一致する広告コンテナを display:none で隠し、個数と
+/// 推定解放バイト数（要素の面積 ×4 + 種別ベース値）を数えて
+/// `blocker.report` RPC でエンジンへ返す。テキスト量の多い要素は誤爆
+/// 防止のためスキップする。注入はページロード完了後の 1 回のみ
+///（エンジンが active タブ / サイト除外 / 一時オフを判定する）。
+pub const AD_BLOCK_JS: &str = r#"(function () {
+  if (window.__fafarinAdBlock) return;
+  window.__fafarinAdBlock = true;
+  var SEL = [
+    'iframe[src*="googlesyndication"]',
+    'iframe[src*="doubleclick.net"]',
+    'iframe[src*="/google_ads"]',
+    'iframe[id^="google_ads"]',
+    'iframe[id^="aswift_"]',
+    'ins.adsbygoogle',
+    '[id^="google_ads_"]',
+    '[id^="div-gpt-ad"]',
+    '[id^="taboola-"]',
+    '[class^="taboola-"]',
+    '[id^="outbrain-"]',
+    '.OUTBRAIN',
+    '[data-ad-client]',
+    '[data-ad-slot]',
+    '.adsbygoogle',
+    '.ad-slot',
+    '.ad-unit',
+    '.ad-banner',
+    '.ad-box',
+    '.ad-container',
+    '.ad-wrapper',
+    '.advertisement',
+    '.advert',
+    '[class*="-ad-"][class*="container"]'
+  ].join(",");
+  var n = 0, bytes = 0, sentN = 0, sentB = 0;
+  function est(el) {
+    try {
+      var r = el.getBoundingClientRect();
+      var area = Math.max(0, (r.width || 0) * (r.height || 0));
+      var tag = (el.tagName || "").toLowerCase();
+      var base = (tag === "iframe" || tag === "ins" || tag === "img" ||
+                  tag === "embed" || tag === "object") ? 950000 : 140000;
+      return Math.min(area * 4, 6000000) + base;
+    } catch (e) { return 140000; }
+  }
+  function words(el) {
+    try { return (el.innerText || "").trim().split(/\s+/).length; } catch (e) { return 0; }
+  }
+  function hide(el) {
+    if (!el || el.__fafarinAd) return;
+    if (words(el) > 40) return;
+    try {
+      el.__fafarinAd = true;
+      el.style.setProperty("display", "none", "important");
+      n++; bytes += est(el);
+    } catch (e) {}
+  }
+  function sweep(root) {
+    try {
+      var list = (root || document).querySelectorAll(SEL);
+      for (var i = 0; i < list.length; i++) hide(list[i]);
+    } catch (e) {}
+  }
+  function send() {
+    var dn = n - sentN, db = bytes - sentB;
+    if (dn <= 0 && db <= 0) return;
+    sentN = n; sentB = bytes;
+    try {
+      window.cefQuery({
+        request: JSON.stringify({
+          id: -(Date.now()), method: "blocker.report",
+          params: { n: dn, bytes: db, host: location.host || "" }
+        }),
+        onSuccess: function () {}, onFailure: function () {}
+      });
+    } catch (e) {}
+  }
+  sweep(document);
+  var mo = null;
+  try {
+    mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes || [];
+        for (var j = 0; j < added.length; j++) {
+          var nd = added[j];
+          if (nd.nodeType !== 1) continue;
+          try {
+            if (nd.matches && nd.matches(SEL)) hide(nd);
+            else if (nd.querySelectorAll) sweep(nd);
+          } catch (e2) {}
+        }
+      }
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  setTimeout(send, 2500);
+  setTimeout(function () { send(); try { if (mo) mo.disconnect(); } catch (e) {} }, 8000);
+  window.addEventListener("pagehide", send);
+})();
+"#;
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -195,5 +301,20 @@ mod tests {
         assert!(CONTENT_SCRIPT.trim_end().ends_with("})();"));
         // iframe 内では発火しない（トップフレーム限定）
         assert!(CONTENT_SCRIPT.contains("window.top"));
+    }
+
+    #[test]
+    fn ad_block_script_shape() {
+        // 広告ブロックスクリプトの契約: レポート RPC / 差分送信 / IIFE 閉鎖
+        assert!(AD_BLOCK_JS.contains("blocker.report"));
+        assert!(AD_BLOCK_JS.contains("__fafarinAdBlock"));
+        assert!(AD_BLOCK_JS.trim_end().ends_with("})();"));
+        assert!(AD_BLOCK_JS.contains("googlesyndication"));
+    }
+
+    #[test]
+    fn content_script_sets_native_flag_top_frame_only() {
+        assert!(CONTENT_SCRIPT.contains("window.fafarinNative = true"));
+        assert!(CONTENT_SCRIPT.contains("window.top === window"));
     }
 }

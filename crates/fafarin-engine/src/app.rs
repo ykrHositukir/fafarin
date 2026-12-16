@@ -9,6 +9,7 @@ use crate::tabs::Browser;
 use crate::EngineConfig;
 use anyhow::{Context, Result};
 use serde_json::Value;
+use std::collections::HashSet;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
@@ -37,6 +38,15 @@ pub struct State {
     pub ctx: Option<WebContext>,
     /// 起動後最初の HUD 表示でのみドロップアニメを再生するフラグ
     pub boot_anim_done: bool,
+    /// 広告ブロッカー: 全体スイッチ（既定 ON）
+    pub adblock_on: bool,
+    /// 広告ブロッカー恒久除外サイト（ホスト）。全体スイッチを ON にすると解消
+    pub adblock_excl: HashSet<String>,
+    /// タブ一時オフ（タブを閉じたら消える）
+    pub adblock_taboff: HashSet<u64>,
+    /// 累計ブロック数 / 推定解放バイト（adstats.json に永続化）
+    pub ad_total: u64,
+    pub ad_bytes: u64,
 }
 
 /// fafarin:// URL を各プラットフォームのネイティブ形式へ変換。
@@ -67,7 +77,13 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
         exts: Vec::new(),
         ctx: None,
         boot_anim_done: false,
+        adblock_on: true,
+        adblock_excl: HashSet::new(),
+        adblock_taboff: HashSet::new(),
+        ad_total: 0,
+        ad_bytes: 0,
     };
+    state.load_adstats();
     state
         .build(&event_loop, &proxy)
         .map_err(|e| {
@@ -119,6 +135,9 @@ impl State {
             .with_min_inner_size(LogicalSize::new(640.0f64, 420.0f64))
             .with_resizable(true)
             .with_decorations(false)
+            // デスクトップが透ける半透明 UI（Liquid Glass）。両 Webview も透過し、
+            // スタートページは rgba 背景で下のデスクトップが見える。
+            .with_transparent(true)
             .with_maximized(true)
             .build(el)
             .context("ウィンドウ生成に失敗")?;
@@ -134,6 +153,7 @@ impl State {
         let proxy_sh = proxy.clone();
         let shell_url = native_url(&self.cfg.shell_url);
         let shell = WebViewBuilder::new_with_web_context(&mut ctx)
+            .with_transparent(true)
             .with_custom_protocol("fafarin".into(), move |_, req| {
                 files::serve_ext(&bundle_sh, &exts_sh, req)
             })
@@ -165,6 +185,9 @@ impl State {
             _ => (0.0, 0.0),
         };
         let content = WebViewBuilder::new_with_web_context(&mut ctx)
+            // スタートページでデスクトップを透けさせるため透過（実サイトは
+            // 不透明な body を描くため表示に影響しない）
+            .with_transparent(true)
             .with_custom_protocol("fafarin".into(), move |_, req| {
                 files::serve_ext(&bundle2, &exts_c, req)
             })
@@ -290,6 +313,8 @@ impl State {
                 let js = "window.__fafarinGrab && window.__fafarinGrab()";
                 let _ = c.evaluate_script(js);
             }
+            // 広告ブロック（全体 ON / 恒久除外 / タブ一時オフをここで判定）
+            self.inject_adblock(url);
             // インストール済み拡張機能のコンテンツスクリプトを注入
             self.inject_extensions(url);
             return;
@@ -302,6 +327,65 @@ impl State {
                 t.push_hist(url);
             }
             rpc::emit_tabs(self);
+        }
+    }
+
+    /// 広告ブロックを適用すべきページかを判定し、適用なら AD_BLOCK_JS を注入。
+    /// 判定要素: 全体スイッチ / 恒久除外（ホスト）/ タブ一時オフ。
+    fn inject_adblock(&self, url: &str) {
+        if !self.adblock_on || tabs::is_start(url) || url.contains("fafarin.localhost") {
+            return;
+        }
+        let host = tabs::host_of(url);
+        if host.is_empty() || self.adblock_excl.contains(&host) {
+            return;
+        }
+        let tab_off = self
+            .browser
+            .active_tab()
+            .map(|t| self.adblock_taboff.contains(&t.id))
+            .unwrap_or(false);
+        if tab_off {
+            return;
+        }
+        if let Some(c) = self.content.as_ref() {
+            let _ = c.evaluate_script(inject::AD_BLOCK_JS);
+            tracing::info!(host = %host, "広告ブロック適用");
+        }
+    }
+
+    /// adstats.json を読み込む（無ければ既定値のまま）。
+    fn load_adstats(&mut self) {
+        let path = self.cfg.data_dir.join("adstats.json");
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            return;
+        };
+        let Ok(v) = serde_json::from_str::<Value>(&raw) else {
+            return;
+        };
+        self.ad_total = v.get("total").and_then(|x| x.as_u64()).unwrap_or(0);
+        self.ad_bytes = v.get("bytes").and_then(|x| x.as_u64()).unwrap_or(0);
+        self.adblock_on = v.get("enabled").and_then(|x| x.as_bool()).unwrap_or(true);
+        if let Some(arr) = v.get("exclusions").and_then(|x| x.as_array()) {
+            for h in arr {
+                if let Some(s) = h.as_str() {
+                    self.adblock_excl.insert(s.to_string());
+                }
+            }
+        }
+    }
+
+    /// adstats.json を保存（ブロック報告 / スイッチ / 除外変更のたび）。
+    pub fn save_adstats(&self) {
+        let v = serde_json::json!({
+            "total": self.ad_total,
+            "bytes": self.ad_bytes,
+            "enabled": self.adblock_on,
+            "exclusions": self.adblock_excl.iter().collect::<Vec<_>>(),
+        });
+        let path = self.cfg.data_dir.join("adstats.json");
+        if let Ok(s) = serde_json::to_string_pretty(&v) {
+            let _ = std::fs::write(path, s);
         }
     }
 
