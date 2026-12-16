@@ -510,7 +510,7 @@ pub fn dispatch(
                 st.adblock_excl.clear();
             }
             st.save_adstats();
-            rpc::emit_adstats(st);
+            emit_adstats(st);
             Ok(Value::Bool(true))
         }
         "blocker.excludeSite" => {
@@ -518,7 +518,7 @@ pub fn dispatch(
             if !host.is_empty() {
                 st.adblock_excl.insert(host);
                 st.save_adstats();
-                rpc::emit_adstats(st);
+                emit_adstats(st);
             }
             Ok(Value::Bool(true))
         }
@@ -527,7 +527,7 @@ pub fn dispatch(
             if !host.is_empty() {
                 st.adblock_excl.remove(&host);
                 st.save_adstats();
-                rpc::emit_adstats(st);
+                emit_adstats(st);
             }
             Ok(Value::Bool(true))
         }
@@ -540,7 +540,7 @@ pub fn dispatch(
             } else {
                 st.adblock_taboff.remove(&id);
             }
-            rpc::emit_adstats(st);
+            emit_adstats(st);
             Ok(Value::Bool(true))
         }
         "blocker.report" => {
@@ -551,7 +551,7 @@ pub fn dispatch(
                 st.ad_total = st.ad_total.saturating_add(n);
                 st.ad_bytes = st.ad_bytes.saturating_add(bytes);
                 st.save_adstats();
-                rpc::emit_adstats(st);
+                emit_adstats(st);
                 tracing::info!(n = n, bytes = bytes, "広告ブロック報告");
             }
             Ok(Value::Bool(true))
