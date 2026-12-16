@@ -229,7 +229,7 @@ impl State {
             .with_autoplay(true)
             .with_devtools(true)
             .with_bounds(rpc::wry_rect((c_x, c_y, 1280.0, full_h - c_y)))
-            .with_url(start)
+            .with_url(native_url(&start))
             .build_as_child(&win)
             .context("コンテンツ Webview 生成に失敗")?;
 
@@ -237,6 +237,10 @@ impl State {
         self.shell = Some(shell);
         self.content = Some(content);
         self.ctx = Some(ctx);
+        // スタート背景が未設定のときは Windows Acrylic（背面ぼかし）を有効化。
+        // 非対応環境では Err を無視して従来どおり透過で動く。
+        #[cfg(windows)]
+        self.update_acrylic();
         // セッション復元（"auto" のみ自動。"ask" は HUD がポップアップで確認）。
         // 復元したらアクティブタブの URL を子 Webview へロードし直す。
         if self.cfg.settings.session_restore == "auto" {
@@ -246,6 +250,22 @@ impl State {
             }
         }
         Ok(())
+    }
+
+    /// スタート背景設定に応じて Windows Acrylic（背面ぼかし）を付け替える。
+    /// 背景なし → 有効 / 背景画像あり → 解除。失敗は無視（透過のまま）。
+    #[cfg(windows)]
+    pub fn update_acrylic(&self) {
+        let Some(w) = self.window.as_ref() else {
+            return;
+        };
+        if self.cfg.settings.start_background.is_none() {
+            let _ = window_vibrancy::apply_acrylic(w, None);
+            tracing::info!("Acrylic（背面ぼかし）を有効化");
+        } else {
+            let _ = window_vibrancy::clear_acrylic(w);
+            tracing::info!("Acrylic を解除（背景画像設定）");
+        }
     }
 
     fn on_ipc(&mut self, body: &str, is_shell: bool, cf: &mut ControlFlow) {
