@@ -1,9 +1,10 @@
 
   /* ---------- DOM 構築（macOS 27 Safari 準拠レイアウト） ----------
-     1 行目: トラフィックライト / サイド / 戻る進む / ホーム / クラウド+DL /
+     1 行目: トラフィックライト / サイド / 戻る進む / ホーム（カプセル） /
              中央アドレスピル（拡張アイコン=広告ブロッカー・再読込・翻訳）/
-             共有・プライベート・新規タブ・タブ概要
-     2 行目: タブストリップ（全タブ・アクティブ強調） */
+             共有・プライベート・新規タブ・タブ概要・ダウンロード（円進捗）
+     2 行目: タブストリップ（選択タブ拡大 or 均等・二重/三重スタック）
+     補助: セッション復元バー（"ask" モードで起動時表示） */
   var el = document.createElement("div");
   el.className = "hud";
   el.dataset.mode = "safari2";
@@ -21,12 +22,7 @@
           '<i class="sep"></i>' +
           '<button id="h-fwd" title="進む">' + GLYPHS.fwd + '</button>' +
         '</div>' +
-        '<button class="icon" id="h-home" title="ホーム">' + GLYPHS.home + '</button>' +
-        '<div class="g seg">' +
-          '<button id="h-cloud" title="iCloud タブ">' + GLYPHS.cloud + '</button>' +
-          '<i class="sep"></i>' +
-          '<button id="h-dl" title="ダウンロード">' + GLYPHS.dl + '</button>' +
-        '</div>' +
+        '<div class="g"><button id="h-home" title="ホーム">' + GLYPHS.home + '</button></div>' +
         '<form class="g pill" id="h-addr" autocomplete="off">' +
           GLYPHS.mag +
           '<input id="h-url" spellcheck="false" placeholder="検索またはウェブサイト名を入力" aria-label="アドレスと検索">' +
@@ -40,10 +36,12 @@
           '<button id="h-priv" title="プライベートウィンドウ">' + GLYPHS.priv + '</button>' +
           '<button id="h-newtab" title="新しいタブ">' + GLYPHS.plus + '</button>' +
           '<button id="h-overview" title="タブの概要">' + GLYPHS.ov + '</button>' +
+          '<button id="h-dl" class="dln" title="ダウンロード">' + GLYPHS.dlring + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="tb-row tabbar"><div class="tabs" id="h-tabs1"></div></div>' +
+      '<div class="tb-row tabbar"><div class="tabs" id="h-tabs1" data-layout="big"></div></div>' +
     '</div>' +
+    '<div class="rbar" id="h-rbar" hidden></div>' +
     '<div class="scrim" id="h-scrim" hidden></div>' +
     '<nav class="menu" id="h-menu" hidden></nav>' +
     '<div class="pop" id="h-pop" hidden></div>' +
@@ -126,23 +124,50 @@
   }
 
   /* ---------- タブ描画 ---------- */
+  var PIN_GLYPH = '<svg viewBox="0 0 20 20"><path d="M10 2.8v6.4M7 9.2h6M10 9.2v7.6M6.6 16.8h6.8"/></svg>';
   function tabRow(t, small) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "tab" + (t.active ? " active" : "");
-    b.title = t.isStart ? "スタートページ" : (t.title || "");
+    b.className = "tab" + (t.active ? " active" : "") + (t.pinned ? " pinned" : "");
+    b.title = (t.pinned ? "[ピン留め] " : "") + (t.isStart ? "スタートページ" : (t.title || ""));
     var ti = document.createElement("span");
     ti.className = "t-title";
     ti.textContent = t.isStart ? "スタートページ" : (t.title || hostOf(t.url));
     var x = document.createElement("span");
     x.className = "t-close";
     x.innerHTML = '<svg viewBox="0 0 10 10"><path d="M2.2 2.2l5.6 5.6M7.8 2.2L2.2 7.8"/></svg>';
+    var pin = document.createElement("span");
+    pin.className = "t-pin";
+    pin.innerHTML = PIN_GLYPH;
+    var gdot = document.createElement("span");
+    gdot.className = "t-gdot";
+    if (t.group != null) {
+      b.classList.add("gtab");
+      var g = null;
+      for (var gi = 0; gi < (S.groups || []).length; gi++) {
+        if (S.groups[gi].id === t.group) g = S.groups[gi];
+      }
+      if (g) gdot.style.background = g.color;
+    }
     if (!small) b.appendChild(makeFav(t, !!t.isStart));
+    b.appendChild(gdot);
     b.appendChild(ti);
+    b.appendChild(pin);
     b.appendChild(x);
     b.addEventListener("click", function (e) {
-      if (e.target.closest(".t-close")) { rpc("tabs.close", { id: t.id }); return; }
+      if (e.target.closest(".t-close")) {
+        invoke("tabs.close", { id: t.id }).catch(function (err) {
+          toast((err && err.message) || "このタブは閉じられません");
+        });
+        return;
+      }
       if (!t.active) rpc("tabs.activate", { id: t.id });
+    });
+    /* タブ右クリック → ピン留め / グループ / 閉じる */
+    b.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      showTabMenu(e.clientX, e.clientY, t);
     });
     return b;
   }
@@ -163,4 +188,5 @@
       a.url.indexOf("fafarin") !== 0;
     $("h-share").disabled = !shareable;
     if (S.ab) S.ab.host = a && !a.isStart ? hostOf(a.url) : "";
+    applyLayout();
   }

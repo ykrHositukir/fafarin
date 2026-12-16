@@ -1,40 +1,72 @@
 
-  /* ---------- スタイル 2/2（タブ / Safari 1 下段 / メニュー / ポップ / トースト / 起動アニメ） ---------- */
+  /* ---------- スタイル 2/2（タブ / Safari 1 下段 / メニュー / ポップ / トースト） ----------
+     タブ仕様（ユーザー指定）:
+       - 上タブの縦幅は 1/2（20px）
+       - 開いていないタブにも薄い丸い背景を付け、タブ同士の頂点をより薄い線で結ぶ
+       - アクティブタブは左右の端を丸める（真四角にしない）
+       - レイアウト 2 モード: 選択タブを大きく（big）/ 全部均等（equal） */
   var style2 = document.createElement("style");
   style2.textContent =
-    /* タブ群（Safari 2: 検索バー横 / Safari 1: 下段） */
-    ".tabs { flex: 1 1 auto; min-width: 56px; height: 40px; display: flex; align-items: stretch; gap: 4px; margin-left: 4px; }" +
-    ".tab { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 10px; color: #4c4c4c; font-size: 12.5px; font-weight: 510; transition: background .14s, color .14s, transform .18s cubic-bezier(.34,1.56,.64,1); }" +
-    ".hud[data-scheme='dark'] .tab { color: #cfcfd4; }" +
-    ".tab:hover { background: rgba(0,0,0,.05); } .hud[data-scheme='dark'] .tab:hover { background: rgba(255,255,255,.08); }" +
+    /* タブ群（Safari 2: 検索バー横 / Safari 1: 下段）
+       高さはタブバー段（--tabbar-h）に追従 → 二重/三重スタック時に段が伸びる */
+    ".tabs { flex: 1 1 auto; min-width: 56px; height: 100%; display: flex; align-items: center;" +
+    "  flex-wrap: wrap; align-content: center; row-gap: 3px; gap: 4px; margin-left: 4px;" +
+    "  overflow: hidden; }" +
+    ".tab { position: relative; flex: 1 1 0; min-width: 0; height: 20px;" +
+    "  display: flex; align-items: center; gap: 6px; padding: 0 9px;" +
+    "  border-radius: 9px; color: #4c4c4c; font-size: 12px; font-weight: 510;" +
+    "  background: rgba(255,255,255,.30);" +
+    "  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.55);" +
+    "  transition: background .14s, color .14s, transform .18s cubic-bezier(.34,1.56,.64,1), flex-basis .12s; }" +
+    ".hud[data-scheme='dark'] .tab { color: #cfcfd4; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }" +
+    ".tab:hover { background: rgba(255,255,255,.44); }" +
+    ".hud[data-scheme='dark'] .tab:hover { background: rgba(255,255,255,.16); }" +
     ".tab:active { transform: scale(.985); }" +
-    ".tab.active { background: rgba(255,255,255,.72); box-shadow: 0 .5px 2px rgba(0,0,0,.09), inset 0 0 0 .5px rgba(255,255,255,.9); }" +
-    ".hud[data-scheme='dark'] .tab.active { background: rgba(110,110,115,.45); box-shadow: 0 .5px 2px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.2); color: #f2f2f5; }" +
-    ".tab + .tab::before { content: ''; position: absolute; left: -3px; top: 50%; width: 1px; height: 20px; margin-top: -10px; background: rgba(0,0,0,.14); }" +
-    ".hud[data-scheme='dark'] .tab + .tab::before { background: rgba(255,255,255,.18); }" +
-    ".tab.active::before { display: none; }" +
-    ".t-fav { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }" +
-    ".t-fav img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }" +
-    ".t-fav.t-star { color: inherit; } .t-fav.t-star svg { width: 14px; height: 14px; stroke-width: 1.4; }" +
-    ".t-fav-letter { width: 15px; height: 15px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 8.5px; font-weight: 700; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }" +
+
+    /* アクティブタブ: 左右の端を丸めた濃い背景（真四角にしない） */
+    ".tab.active { background: rgba(255,255,255,.74); border-radius: 10px;" +
+    "  box-shadow: 0 .5px 2px rgba(0,0,0,.09), inset 0 0 0 .5px rgba(255,255,255,.9); }" +
+    ".hud[data-scheme='dark'] .tab.active { background: rgba(110,110,115,.48); box-shadow: 0 .5px 2px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.2); color: #f2f2f5; }" +
+
+    /* タブ同士の頂点（上端）をより薄い線で結ぶ（アクティブも含む） */
+    ".tab + .tab::after { content: ''; position: absolute; top: 1px; left: -9.5px; width: 17px; height: 1px;" +
+    "  background: rgba(0,0,0,.09); pointer-events: none; }" +
+    ".hud[data-scheme='dark'] .tab + .tab::after { background: rgba(255,255,255,.13); }" +
+
+    /* ピン留め: 閉じるボタンを隠し、ピン字形を表示 */
+    ".t-pin { flex: none; width: 13px; height: 13px; display: none; align-items: center; justify-content: center; color: #0a84ff; opacity: .85; }" +
+    ".t-pin svg { width: 11px; height: 11px; stroke-width: 1.6; }" +
+    ".tab.pinned .t-pin { display: inline-flex; }" +
+    ".tab.pinned .t-close { display: none; }" +
+    ".t-gdot { flex: none; width: 7px; height: 7px; border-radius: 50%; display: none; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14); }" +
+    ".tab.gtab .t-gdot { display: inline-block; }" +
+
+    ".t-fav { flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }" +
+    ".t-fav img { width: 14px; height: 14px; border-radius: 4px; object-fit: contain; }" +
+    ".t-fav.t-star { color: inherit; } .t-fav.t-star svg { width: 12px; height: 12px; stroke-width: 1.4; }" +
+    ".t-fav-letter { width: 13px; height: 13px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 8px; font-weight: 700; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }" +
     ".t-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
-    ".t-close { flex: none; width: 16px; height: 16px; border-radius: 4px; display: none; align-items: center; justify-content: center; color: #86868b; }" +
+    ".t-close { flex: none; width: 14px; height: 14px; border-radius: 4px; display: none; align-items: center; justify-content: center; color: #86868b; }" +
     ".t-close svg { width: 8px; height: 8px; stroke-width: 1.6; }" +
     ".tab:hover .t-close { display: inline-flex; } .t-close:hover { background: rgba(0,0,0,.1); color: #1d1d1f; }" +
     ".hud[data-scheme='dark'] .t-close:hover { background: rgba(255,255,255,.16); color: #fff; }" +
 
+    /* レイアウト 2 モード（JS が px 幅を割当てる前のフォールバック） */
+    ".tabs[data-layout='equal'] .tab { flex: 1 1 0; }" +
+
     /* Safari 1: 下段タブバー */
     ".hud[data-mode='safari1'] .tabs { flex: none; height: 100%; margin: 0; }" +
-    ".hud[data-mode='safari1'] .tab { flex: 1 1 0; border-radius: 0; padding: 0 12px; font-size: 12px; color: #86868b; }" +
+    ".hud[data-mode='safari1'] .tab { flex: 1 1 0; border-radius: 0; padding: 0 12px; font-size: 12px; color: #86868b; background: none; box-shadow: none; height: 100%; }" +
     ".hud[data-mode='safari1'] .tab .t-fav { display: none; }" +
     ".hud[data-mode='safari1'] .tab:hover { background: none; color: #4c4c4c; }" +
     ".hud[data-mode='safari1'] .tab.active { background: none; box-shadow: none; color: #1d1d1f; font-weight: 600; }" +
     ".hud[data-scheme='dark'] .hud[data-mode='safari1'] .tab.active { color: #f2f2f5; }" +
-    ".hud[data-mode='safari1'] .tab + .tab::before { left: 0; height: 16px; margin-top: -8px; }" +
-    ".hud[data-mode='safari1'] .pill { flex: 0 1 520px; margin-left: auto; margin-right: auto; }" +
+    ".hud[data-mode='safari1'] .tab.active { border-radius: 0; }" +
+    ".hud[data-mode='safari1'] .tab + .tab::after { display: none; }" +
+    ".hud[data-mode='safari1'] .pill { flex: 0 1 620px; margin-left: auto; margin-right: auto; }" +
 
     /* 右端ボタン群 */
-    ".grp { margin-left: auto; padding: 4px; gap: 4px; } .grp button { width: 28px; }" +
+    ".grp { margin-left: auto; padding: 3.5px; gap: 4px; } .grp button { width: 24px; height: 24px; min-width: 24px; }" +
 
     /* ===== Mac 風メニュー / ポップオーバー / トースト ===== */
     ".scrim { position: fixed; inset: 0; pointer-events: auto; z-index: 1; }" +

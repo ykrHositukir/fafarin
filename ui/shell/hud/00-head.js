@@ -93,7 +93,15 @@
   /* ---------- 状態 ---------- */
   var S = {
     enabled: true, mode: "safari2", scheme: "system", side: false,
-    tabs: [], booted: false, translated: false,
+    tabs: [], groups: [], booted: false, translated: false,
+    /* タブレイアウト: "big"（選択タブを大きく・既定） | "equal"（全部均等） */
+    layout: "big",
+    /* タブ段組み 1〜3（入りきらない時 二重/三重にする） */
+    stack: 1,
+    /* ドラッグで決めたタブ幅 px（0 = 自動） */
+    twAct: 0, twInact: 0,
+    /* ダウンロード（円リング進捗・dl イベントで更新） */
+    dl: { pct: 0, name: "", done: false },
     /* 広告ブロッカー（blocker.stats / adstats イベントで更新） */
     ab: { enabled: true, total: 0, bytes: 0, timeSavedMs: 0, host: "", tabOff: false, loaded: false }
   };
@@ -118,6 +126,8 @@
     tr: '<svg viewBox="0 0 20 20"><path d="M3.2 14.8 6.7 5h.5l3.5 9.8M4.6 11.4h4.9"/><path d="M11.6 16.2c2.5-.1 4-.9 4.6-2.6.2-.6.3-1.3.3-2V7.4h-4"/><path d="M12.3 9.1c.3 2 1.5 3.6 3.4 4.6M13.9 7.4l-.7-1.6"/></svg>',
     shield: '<svg viewBox="0 0 20 20"><path d="M10 2.8 4.4 4.9v5c0 3.9 2.4 6.5 5.6 7.4 3.2-.9 5.6-3.5 5.6-7.4v-5z"/></svg>',
     home: '<svg viewBox="0 0 20 20"><path d="M4 10.2 10 4.8l6 5.4"/><path d="M5.6 9.6v5.2a1.2 1.2 0 0 0 1.2 1.2h6.4a1.2 1.2 0 0 0 1.2-1.2V9.6"/></svg>',
+    /* ダウンロード: 円 + 内側に字形。円周が進捗リングになる（.rf を JS で更新） */
+    dlring: '<svg viewBox="0 0 20 20"><circle class="rb" cx="10" cy="10" r="8.2"/><circle class="rf" cx="10" cy="10" r="8.2" transform="rotate(-90 10 10)"/><path class="ar" d="M10 6.4v6.6M7.2 10.2l2.8 2.8 2.8-2.8"/></svg>',
     cloud: '<svg viewBox="0 0 20 20"><path d="M6.2 13.8a3.1 3.1 0 0 1-.4-6.2 4.1 4.1 0 0 1 8-.9 2.9 2.9 0 0 1 .6 5.7"/><path d="M10 16.6V9.8M7.8 11.9 10 9.7l2.2 2.2"/></svg>',
     dl: '<svg viewBox="0 0 20 20"><path d="M10 3.6v8.8M6.7 9.4l3.3 3.3 3.3-3.3"/><path d="M4.4 15.8h11.2"/></svg>',
     priv: '<svg viewBox="0 0 20 20"><path d="M12.6 4.6A6.4 6.4 0 1 0 13.4 15.4 4.9 4.9 0 0 1 12.6 4.6Z"/><path d="M14.2 5.4h3.4M14.2 8h3.4"/></svg>',
