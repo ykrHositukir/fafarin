@@ -198,7 +198,7 @@ impl Browser {
         self.tabs.remove(idx);
         if self.tabs.is_empty() {
             let nid = self.open_tab(None);
-            return Ok(Some(self.tabs.iter().find(|t| t.id == nid)?.url.clone()));
+            return Ok(self.tabs.iter().find(|t| t.id == nid).map(|t| t.url.clone()));
         }
         if was_active {
             let ni = idx.min(self.tabs.len() - 1);
@@ -375,7 +375,7 @@ mod tests {
     fn last_tab_replaced_with_start() {
         let mut b = Browser::new("safari".into(), "google".into(), "fafarin://localhost/start/index.html".into());
         let id = b.active;
-        let url = b.close_tab(id).unwrap();
+        let url = b.close_tab(id).unwrap().unwrap();
         assert!(url.starts_with("fafarin://localhost/start"));
         assert_eq!(b.tabs.len(), 1);
     }
