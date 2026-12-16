@@ -451,6 +451,18 @@
 
   /* ---- 共有メニュー（画像2: Mac Safari の共有項目と同じ並び） ---- */
   const MAC_ONLY = "この機能は macOS でのみ利用できます";
+  /* スタートページ / 設定画面では共有を無効化（本家 Safari 準拠・グレーアウト） */
+  function isStartUrl(u) {
+    return !u || /\/start\/index\.html/.test(u) || /^fafarin:/.test(u) || u.indexOf("fafarin") === 0;
+  }
+  function updateShareDisabled() {
+    const t = Tabs.activeTab();
+    const url = t && t.url ? String(t.url) : "";
+    $("#btn-share").disabled = !t || isStartUrl(url) || /\/settings\//.test(url);
+  }
+  updateShareDisabled();
+  new MutationObserver(updateShareDisabled)
+    .observe($("#tabs"), { childList: true, subtree: true, attributes: true });
   $("#btn-share").addEventListener("click", () => {
     const t = Tabs.activeTab() || { title: "", url: "", isStart: true };
     const hasPage = !t.isStart && !!t.url;
