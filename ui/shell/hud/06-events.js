@@ -3,13 +3,35 @@
   window.__fafarinHandlers = window.__fafarinHandlers || [];
   window.__fafarinHandlers.push(function (ev) {
     if (!ev) return;
-    if (ev.type === "tabs") { S.tabs = ev.tabs || []; renderTabs(); return; }
+    if (ev.type === "tabs") {
+      S.tabs = ev.tabs || [];
+      S.groups = ev.groups || S.groups || [];
+      renderTabs();
+      return;
+    }
+    if (ev.type === "groups") {
+      S.groups = ev.groups || [];
+      renderTabs();
+      return;
+    }
     if (ev.type === "settings") {
       if (ev.settings) {
         if (ev.settings.toolbar) S.mode = ev.settings.toolbar;
         if (ev.settings.scheme) S.scheme = ev.settings.scheme;
-        applyMode(); applyScheme();
+        if (ev.settings.tab_layout) S.layout = ev.settings.tab_layout === "equal" ? "equal" : "big";
+        if (ev.settings.tab_stack) S.stack = Math.max(1, Math.min(3, ev.settings.tab_stack | 0));
+        if (typeof ev.settings.tab_w_act === "number") S.twAct = ev.settings.tab_w_act;
+        if (typeof ev.settings.tab_w_inact === "number") S.twInact = ev.settings.tab_w_inact;
+        applyMode(); applyScheme(); applyLayout();
       }
+      return;
+    }
+    if (ev.type === "dl") {
+      /* ダウンロード進捗（円リング = 進捗。名前/完了もポップに反映） */
+      S.dl = { pct: typeof ev.pct === "number" ? ev.pct : 0, name: ev.name || "", done: !!ev.done };
+      setDlRing(S.dl.pct);
+      var pop = $("h-pop");
+      if (!pop.hidden && pop.dataset.kind === "dl") renderDlPop();
       return;
     }
     if (ev.type === "geom") {
@@ -81,10 +103,11 @@
     }
   });
 
-  /* ---------- スクロール / フルスクリーン ---------- */
+  /* ---------- スクロール / フルスクリーン / リサイズ ---------- */
   window.addEventListener("scroll", function () {
     hudEl.classList.toggle("scrolled", (window.scrollY || 0) > 8);
   }, { passive: true });
+  window.addEventListener("resize", function () { applyLayout(); });
   function onFs() {
     host.style.display = document.fullscreenElement ? "none" : "";
   }
@@ -100,14 +123,25 @@
     }
     if (st.toolbar) S.mode = st.toolbar;
     if (st.scheme) S.scheme = st.scheme;
+    if (st.tabLayout) S.layout = st.tabLayout === "equal" ? "equal" : "big";
+    if (st.tabStack) S.stack = Math.max(1, Math.min(3, st.tabStack | 0));
+    if (typeof st.tabWAct === "number") S.twAct = st.tabWAct;
+    if (typeof st.tabWInact === "number") S.twInact = st.tabWInact;
     applyMode(); applyScheme();
-    document.documentElement.style.setProperty("--fafarin-hud-h", "84px");
+    applyLayout();
     document.documentElement.dataset.fafarinHud = "1";
     renderTabs();
     invoke("tabs.list").then(function (v) {
-      if (v && v.tabs) { S.tabs = v.tabs; renderTabs(); }
+      if (v && v.tabs) {
+        S.tabs = v.tabs;
+        S.groups = v.groups || S.groups || [];
+        renderTabs();
+      }
     });
     refreshAdb();
+    /* セッション復元の確認ポップアップ（"ask" モード） */
+    if (st.restorePrompt && st.restoreCount > 0) showRestoreBar(st.restoreCount);
+    else if (S.restoreBarShown) hideRestoreBar();
     if (st.boot && tb.animate) {
       tb.classList.add("boot");
       var anim = tb.animate([
