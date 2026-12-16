@@ -1,4 +1,3 @@
-
   /* ---------- DOM 構築（macOS 27 Safari 準拠レイアウト） ----------
      1 行目: トラフィックライト / サイド / 戻る進む / ホーム（カプセル） /
              中央アドレスピル（拡張アイコン=広告ブロッカー・再読込・翻訳）/
@@ -172,15 +171,18 @@
     return b;
   }
   function renderTabs() {
+    /* 再構築中は幅アニメを無効化（追加・削除のたび全タブが縮んで見えるバグ対策） */
     ["h-tabs1"].forEach(function (id) {
       var list = $(id);
       if (!list) return;
+      list.classList.add("no-anim");
       list.innerHTML = "";
       S.tabs.forEach(function (t) { list.appendChild(tabRow(t, id === "h-tabs1")); });
     });
     var a = null;
     for (var i = 0; i < S.tabs.length; i++) if (S.tabs[i].active) a = S.tabs[i];
-    urlInput.value = a && !a.isStart ? (hostOf(a.url) || a.url) : "";
+    /* URL 欄は http(s) ページのときだけホスト表示（fafarin:// 内部ページでは空に） */
+    urlInput.value = a && !a.isStart && /^https?:/i.test(a.url || "") ? (hostOf(a.url) || a.url) : "";
     $("h-back").disabled = !(a && a.canBack);
     $("h-fwd").disabled = !(a && a.canFwd);
     /* スタートページ / 設定画面では共有を無効化（本家 Safari 準拠） */
@@ -189,4 +191,9 @@
     $("h-share").disabled = !shareable;
     if (S.ab) S.ab.host = a && !a.isStart ? hostOf(a.url) : "";
     applyLayout();
+    /* 再構築のアニメ無効を描画確定後に解除 */
+    setTimeout(function () {
+      var l = $("h-tabs1");
+      if (l) l.classList.remove("no-anim");
+    }, 160);
   }
