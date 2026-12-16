@@ -25,7 +25,15 @@ pub fn dispatch(
             "theme": st.browser.theme,
         })),
         "tabs.create" | "tabs.new" => {
-            st.browser.open_tab(None);
+            // url 指定があればその URL で開く（HUD の「新規ウィンドウで開く」等）
+            let url = p("url").as_str().map(|s| s.to_string());
+            let id = st.browser.open_tab(url);
+            if id == st.browser.active {
+                if let Some(t) = st.browser.tabs.iter().find(|t| t.id == id) {
+                    let u = t.url.clone();
+                    load_active(st, &u);
+                }
+            }
             emit_tabs(st);
             Ok(json!({"tabs": st.browser.tabs_json(), "engine": st.browser.engine, "theme": st.browser.theme}))
         }
@@ -107,6 +115,9 @@ pub fn dispatch(
             if let Some(c) = st.content.as_ref() {
                 let _ = c.set_bounds(wry_rect(g));
             }
+            // ページ内 HUD へサイドバー開閉状態を通知（x>0 = サイドバー開）
+            let ev = json!({"type": "geom", "side": g.0 > 0.5, "x": g.0, "y": g.1, "w": g.2, "h": g.3});
+            emit_event(st, &ev);
             Ok(Value::Bool(true))
         }
         "ui.overlay" => {
@@ -116,6 +127,41 @@ pub fn dispatch(
             let vis = p("visible").as_bool().unwrap_or(true);
             if let Some(c) = st.content.as_ref() {
                 let _ = c.set_visible(vis);
+            }
+            Ok(Value::Bool(true))
+        }
+        // ---- ページ内 HUD からの要求 ----
+        "hud.state" => {
+            // HUD 有効化状態と起動アニメフラグを返す。
+            // boot は読み出し時に消費（初回の 1 ページ目だけドロップアニメ）。
+            let boot = !st.boot_anim_done;
+            st.boot_anim_done = true;
+            Ok(json!({
+                "enabled": st.browser.theme == "safari",
+                "toolbar": st.cfg.settings.toolbar,
+                "scheme": st.cfg.settings.scheme,
+                "boot": boot,
+            }))
+        }
+        "ui.side" => {
+            // ページ内 HUD のサイドバーボタン → シェルの既存ボタンを押す
+            //（safari.js は無変更。トグル結果は ui.geometry / geom イベントで戻る）
+            if let Some(s) = st.shell.as_ref() {
+                let _ = s.evaluate_script("document.getElementById('btn-side').click()");
+            }
+            Ok(Value::Bool(true))
+        }
+        "ui.overview" => {
+            // ページ内 HUD のタブ概要ボタン → 子 WebView を隠し、シェルの
+            // 既存オーバービューボタンを押す（閉じると ui.overlay が戻る）
+            let show = p("show").as_bool().unwrap_or(false);
+            if let Some(c) = st.content.as_ref() {
+                let _ = c.set_visible(!show);
+            }
+            if show {
+                if let Some(s) = st.shell.as_ref() {
+                    let _ = s.evaluate_script("document.getElementById('btn-overview').click()");
+                }
             }
             Ok(Value::Bool(true))
         }
@@ -216,20 +262,13 @@ pub fn dispatch(
                 if let Some(s) = st.shell.as_ref() {
                     let _ = s.load_url(native_url(&url).as_str());
                 }
-            } else {
-                // ツールバー / スキーム変更はシェルへ settings イベントで通知
-                let ev = json!({
-                    "type": "settings",
-                    "settings": st.cfg.settings,
-                });
-                if let Some(s) = st.shell.as_ref() {
-                    let js = format!(
-                        "window.__fafarinEvent({})",
-                        serde_json::to_string(&ev).unwrap_or_else(|_| "null".into())
-                    );
-                    let _ = s.evaluate_script(js.as_str());
-                }
             }
+            // ツールバー / スキーム変更はシェルとページ内 HUD の両方へ通知
+            let ev = json!({
+                "type": "settings",
+                "settings": st.cfg.settings,
+            });
+            emit_event(st, &ev);
             Ok(Value::Bool(true))
         }
         // ---- 拡張機能 ----
@@ -327,12 +366,28 @@ pub fn dispatch(
     }
 }
 
+/// イベントをシェルとページ内 HUD（コンテンツ Webview）の両方へ通知。
+fn emit_event(st: &State, ev: &Value) {
+    let js = format!(
+        "window.__fafarinEvent({})",
+        serde_json::to_string(ev).unwrap_or_else(|_| "null".into())
+    );
+    if let Some(s) = st.shell.as_ref() {
+        let _ = s.evaluate_script(js.as_str());
+    }
+    if let Some(c) = st.content.as_ref() {
+        let _ = c.evaluate_script(js.as_str());
+    }
+}
+
 /// 新しいタブで URL を開く（新規ウィンドウ要求 / 右クリック / 共有から共用）。
 pub fn open_url_new_tab(st: &mut State, url: &str) {
     let id = st.browser.open_tab(Some(url.to_string()));
-    if let Some(t) = st.browser.tabs.iter().find(|t| t.id == id) {
-        let u = t.url.clone();
-        load_active(st, &u);
+    if id == st.browser.active {
+        if let Some(t) = st.browser.tabs.iter().find(|t| t.id == id) {
+            let u = t.url.clone();
+            load_active(st, &u);
+        }
     }
     emit_tabs(st);
 }
@@ -380,20 +435,15 @@ pub fn load_active(st: &State, url: &str) {
     }
 }
 
-/// タブ状態をシェル UI へ通知。
+/// タブ状態をシェル UI とページ内 HUD へ通知。
 pub fn emit_tabs(st: &State) {
-    if let Some(s) = st.shell.as_ref() {
-        let ev = json!({
-            "type": "tabs",
-            "tabs": st.browser.tabs_json(),
-            "engine": st.browser.engine,
-            "theme": st.browser.theme,
-        });
-        let js = format!("window.__fafarinEvent({})", ev);
-        if let Err(e) = s.evaluate_script(js.as_str()) {
-            tracing::warn!(err = %e, "emit_tabs 失敗");
-        }
-    }
+    let ev = json!({
+        "type": "tabs",
+        "tabs": st.browser.tabs_json(),
+        "engine": st.browser.engine,
+        "theme": st.browser.theme,
+    });
+    emit_event(st, &ev);
 }
 
 /// RPC 応答を cefQuery の onSuccess へ届ける。
