@@ -211,12 +211,29 @@ html[data-scheme="dark"] .ov-thumb img { background: rgba(255,255,255,.9); }
 .ov-new:hover { background: var(--side-seg); color: var(--fg); }
 .ov-new:active { transform: scale(.97); }
 
-/* ── ネイティブモード（実コンテンツは Rust の子 WebView が描く） ── */
-html.native .content { top: var(--tb-h, 52px); }
+/* ── ネイティブモード（実コンテンツは Rust の子 WebView が描く） ──
+   Safari テーマでは子 WebView を窓全面に置き、各ページへ注入された
+   hud.js（Liquid Glass）がツールバーを描く。シェルのツールバー帯は退場し、
+   サイドバー開時は左帯にトラフィックライト + サイドバーボタンのみ残す。 */
+html.native .content { top: 0; }
 html.native.side-open .content { left: var(--side-w, 232px); }
-/* トーストはコンテンツ領域に置けない（子 WebView の背面になる）ため
-   ネイティブモードではツールバー帯の上に表示する */
-html.native .toast { top: 8px; bottom: auto; }
+html.native .tb { display: none; }
+html.native.side-open .tb {
+  display: flex;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.native.side-open .tb .seg,
+html.native.side-open .tb .pill,
+html.native.side-open .tb .tabs,
+html.native.side-open .tb .grp { display: none; }
+/* メニュー / ポップオーバー / スクリム / トーストはページ内 HUD が描く */
+html.native .menu,
+html.native .popover,
+html.native .scrim,
+html.native .toast { display: none !important; }
 
 /* スクロールバー（テーマ追従） */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
