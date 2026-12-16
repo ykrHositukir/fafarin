@@ -13,7 +13,8 @@
  *   invoke("ui.overview", { show: true }) → 子 WebView を隠しシェルのタブ概要を開く
  *   invoke("nav.*" / "tabs.*" / "window.*") → 既存 RPC
  *   イベント (__fafarinEvent): {type:"tabs"}, {type:"settings"},
- *     {type:"geom", side: bool}, {type:"ctxmenu", x, y, href, src, text}
+ *     {type:"geom", side: bool}, {type:"ctxmenu", x, y, href, src, text},
+ *     {type:"adstats", enabled, total, bytes, timeSavedMs, host, exclusions}
  *
  * ※ このファイルは 00-06 のパートに分割されている（inject.rs が include_str! +
  *    concat! で結合して注入する。単体のファイルとしては不完全）。
@@ -92,7 +93,9 @@
   /* ---------- 状態 ---------- */
   var S = {
     enabled: true, mode: "safari2", scheme: "system", side: false,
-    tabs: [], booted: false, translated: false
+    tabs: [], booted: false, translated: false,
+    /* 広告ブロッカー（blocker.stats / adstats イベントで更新） */
+    ab: { enabled: true, total: 0, bytes: 0, timeSavedMs: 0, host: "", tabOff: false, loaded: false }
   };
 
   /* ---------- Shadow DOM ---------- */
@@ -111,8 +114,13 @@
     fwd: '<svg viewBox="0 0 20 20"><path d="M7.4 4.4 13 10l-5.6 5.6"/></svg>',
     mag: '<svg class="mag" viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5"/><path d="M12.4 12.4l3.6 3.6"/></svg>',
     reload: '<svg viewBox="0 0 20 20"><path d="M16.4 10a6.4 6.4 0 1 1-1.9-4.5"/><path d="M16.6 3.6v3.2h-3.2"/></svg>',
-    /* 翻訳: 地球 + 文字 A（Safari の翻訳アイコン風） */
-    tr: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.6"/><path d="M3.4 10h13.2M10 3.4c-4.4 4.2-4.4 9 0 13.2M10 3.4c4.4 4.2 4.4 9 0 13.2"/><path d="M7.6 14.6 9.9 8h.4l2.3 6.6M8.4 12.6h3.2"/></svg>',
+    /* 翻訳: Safari 本家準拠「A + 文」字形（丸枠ではなく字形そのもの） */
+    tr: '<svg viewBox="0 0 20 20"><path d="M3.2 14.8 6.7 5h.5l3.5 9.8M4.6 11.4h4.9"/><path d="M11.6 16.2c2.5-.1 4-.9 4.6-2.6.2-.6.3-1.3.3-2V7.4h-4"/><path d="M12.3 9.1c.3 2 1.5 3.6 3.4 4.6M13.9 7.4l-.7-1.6"/></svg>',
+    shield: '<svg viewBox="0 0 20 20"><path d="M10 2.8 4.4 4.9v5c0 3.9 2.4 6.5 5.6 7.4 3.2-.9 5.6-3.5 5.6-7.4v-5z"/></svg>',
+    home: '<svg viewBox="0 0 20 20"><path d="M4 10.2 10 4.8l6 5.4"/><path d="M5.6 9.6v5.2a1.2 1.2 0 0 0 1.2 1.2h6.4a1.2 1.2 0 0 0 1.2-1.2V9.6"/></svg>',
+    cloud: '<svg viewBox="0 0 20 20"><path d="M6.2 13.8a3.1 3.1 0 0 1-.4-6.2 4.1 4.1 0 0 1 8-.9 2.9 2.9 0 0 1 .6 5.7"/><path d="M10 16.6V9.8M7.8 11.9 10 9.7l2.2 2.2"/></svg>',
+    dl: '<svg viewBox="0 0 20 20"><path d="M10 3.6v8.8M6.7 9.4l3.3 3.3 3.3-3.3"/><path d="M4.4 15.8h11.2"/></svg>',
+    priv: '<svg viewBox="0 0 20 20"><path d="M12.6 4.6A6.4 6.4 0 1 0 13.4 15.4 4.9 4.9 0 0 1 12.6 4.6Z"/><path d="M14.2 5.4h3.4M14.2 8h3.4"/></svg>',
     ext: '<svg viewBox="0 0 20 20"><path d="M8.2 4.2a1.7 1.7 0 0 1 3.4 0c0 .6-.3.9-.3 1.4 0 .5.4.9.9.9h2.2c.6 0 1 .4 1 1v2c0 .5.4.9.9.9.5 0 .8-.3 1.4-.3a1.7 1.7 0 0 1 0 3.4c-.6 0-.9-.3-1.4-.3-.5 0-.9.4-.9.9v2.2c0 .6-.4 1-1 1h-2.1c-.5 0-.9-.4-.9-.9 0-.6.3-.9.3-1.4a1.7 1.7 0 0 0-3.4 0c0 .5.3.8.3 1.4 0 .5-.4.9-.9.9H5.4c-.6 0-1-.4-1-1v-2.2c0-.5.4-.9.9-.9.6 0 .9.3 1.4.3a1.7 1.7 0 0 0 0-3.4c-.5 0-.8.3-1.4.3-.5 0-.9-.4-.9-.9V7.5c0-.6.4-1 1-1h2.2c.5 0 .9-.4.9-.9 0-.5-.3-.8-.3-1.4Z"/></svg>',
     share: '<svg viewBox="0 0 20 20"><path d="M10 3.4v8.6M6.8 6.4 10 3.2l3.2 3.2"/><path d="M6.6 9.6h-.9a2 2 0 0 0-2 2v3.7a2 2 0 0 0 2 2h8.6a2 2 0 0 0 2-2v-3.7a2 2 0 0 0-2-2h-.9"/></svg>',
     plus: '<svg viewBox="0 0 20 20"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg>',

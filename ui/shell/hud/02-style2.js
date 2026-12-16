@@ -55,7 +55,7 @@
     ".mi-ic svg { width: 15px; height: 15px; stroke-width: 1.5; }" +
     ".mi-check { margin-left: auto; font-size: 12px; color: #0a84ff; }" +
     ".menu-item:hover:not(.disabled) .mi-check { color: #fff; }" +
-    ".pop { position: fixed; z-index: 2; width: 268px; max-height: 320px; padding: 10px; border-radius: 12px;" +
+    ".pop { position: fixed; z-index: 2; width: 268px; max-height: 380px; padding: 10px; border-radius: 12px;" +
     "  background: rgba(246,246,248,.86); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);" +
     "  box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.16), 0 12px 34px rgba(0,0,0,.26);" +
     "  display: flex; flex-direction: column; overflow: hidden; pointer-events: auto; transform-origin: top right; }" +

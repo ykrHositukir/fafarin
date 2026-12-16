@@ -4,28 +4,42 @@
   style.textContent =
     /* ===== Liquid Glass トークン ===== */
     ":host { all: initial; }" +
-    "* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', 'Noto Sans CJK JP', 'Meiryo', 'Yu Gothic UI', sans-serif; }" +
+    "* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Helvetica Neue', 'Noto Sans CJK JP', 'Meiryo', 'Yu Gothic UI', sans-serif; }" +
     "button { border: none; background: none; color: inherit; cursor: pointer; font-family: inherit; }" +
     "input { font-family: inherit; user-select: text; }" +
     "svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }" +
     ".hud { position: fixed; inset: 0; pointer-events: none; color: #1d1d1f; }" +
     ".hud[data-scheme='dark'] { color: #f2f2f5; }" +
 
-    /* ===== ツールバー（ページ上に浮くすりガラス帯） ===== */
-    ".hud-tb { position: absolute; left: 0; right: 0; top: 0; height: 52px;" +
+    /* ===== ツールバー（浮遊アイコン帯 — すりガラス背景は廃止。
+       ツールアイコンがページの上に直接浮く。スクロール時のみ薄いベール） ===== */
+    ".hud-tb { position: absolute; left: 0; right: 0; top: 0; height: 84px;" +
     "  pointer-events: auto; display: flex; flex-direction: column;" +
-    "  background: linear-gradient(to bottom, rgba(255,255,255,.50), rgba(255,255,255,.38));" +
-    "  -webkit-backdrop-filter: blur(30px) saturate(1.9); backdrop-filter: blur(30px) saturate(1.9);" +
-    "  box-shadow: 0 .5px 0 rgba(0,0,0,.09), 0 10px 30px rgba(0,0,0,.12);" +
-    "  transition: background .2s; }" +
-    ".hud[data-scheme='dark'] .hud-tb { background: linear-gradient(to bottom, rgba(30,30,34,.62), rgba(24,24,28,.52)); box-shadow: 0 .5px 0 rgba(255,255,255,.10), 0 10px 30px rgba(0,0,0,.4); }" +
-    ".hud.scrolled .hud-tb { background: linear-gradient(to bottom, rgba(255,255,255,.72), rgba(255,255,255,.62)); }" +
-    ".hud[data-scheme='dark'].scrolled .hud-tb { background: linear-gradient(to bottom, rgba(38,38,42,.82), rgba(30,30,34,.74)); }" +
+    "  background: transparent; box-shadow: none; transition: background .25s; }" +
+    ".hud.scrolled .hud-tb, .hud.menu-open .hud-tb {" +
+    "  background: linear-gradient(to bottom, rgba(255,255,255,.62), rgba(255,255,255,.30) 76%, transparent);" +
+    "  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);" +
+    "}" +
+    ".hud[data-scheme='dark'].scrolled .hud-tb, .hud[data-scheme='dark'].menu-open .hud-tb {" +
+    "  background: linear-gradient(to bottom, rgba(26,26,30,.66), rgba(22,22,26,.34) 76%, transparent);" +
+    "}" +
     ".hud[data-mode='safari1'] .hud-tb { height: 84px; }" +
-    ".tb-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 16px; }" +
-    ".tb-row.tabbar { position: absolute; top: 52px; left: 0; right: 0; height: 32px; flex: none; padding: 0 12px; border-top: .5px solid rgba(0,0,0,.07); }" +
-    ".hud[data-scheme='dark'] .tb-row.tabbar { border-top-color: rgba(255,255,255,.09); }" +
-    ".hud:not([data-mode='safari1']) .tb-row.tabbar { display: none; }" +
+    ".tb-row { flex: none; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 14px; }" +
+    ".tb-row.tabbar { position: absolute; top: 52px; left: 0; right: 0; height: 32px; flex: none; padding: 0 10px;" +
+    "  border-top: none; }" +
+    ".hud[data-scheme='dark'] .tb-row.tabbar { border-top-color: transparent; }" +
+    ".hud:not([data-mode='safari1']) .tb-row.tabbar { display: flex; }" +
+
+    /* 浮遊アイコンボタン（背景なし・ホバーで円形ハイライト） */
+    ".icon { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;" +
+    "  color: inherit; transition: background .12s, transform .16s cubic-bezier(.34,1.56,.64,1);" +
+    "  filter: drop-shadow(0 .5px 1px rgba(255,255,255,.28)); }" +
+    ".hud[data-scheme='dark'] .icon { filter: drop-shadow(0 .5px 1px rgba(0,0,0,.4)); }" +
+    ".icon svg { width: 17px; height: 17px; }" +
+    ".icon:hover { background: rgba(0,0,0,.065); }" +
+    ".hud[data-scheme='dark'] .icon:hover { background: rgba(255,255,255,.12); }" +
+    ".icon:active { transform: scale(.86); }" +
+    "button:disabled { opacity: .32; pointer-events: none; }" +
 
     /* サイドバー開時: トラフィックライト/サイドボタンはシェル側（左帯）が描く */
     ".hud[data-side='1'] .tl, .hud[data-side='1'] #h-side { display: none; }" +
@@ -54,8 +68,8 @@
     "#h-side.on { color: #0a84ff; }" +
     ".seg { padding: 4px; gap: 8px; } .seg .sep { width: 1px; height: 20px; background: rgba(0,0,0,.14); } .hud[data-scheme='dark'] .seg .sep { background: rgba(255,255,255,.2); } .seg button { padding: 0 5px; }" +
 
-    /* アドレスピル */
-    ".pill { flex: 0 1 430px; min-width: 175px; height: 36px; margin-left: 6px; display: flex; align-items: center; padding: 0 5px 0 12px; gap: 6px; overflow: hidden; transition: background .15s, box-shadow .15s; }" +
+    /* アドレスピル（画像準拠: 中央配置・幅広） */
+    ".pill { flex: 0 1 560px; min-width: 175px; height: 36px; margin-left: auto; margin-right: auto; display: flex; align-items: center; padding: 0 5px 0 12px; gap: 6px; overflow: hidden; transition: background .15s, box-shadow .15s; }" +
     ".pill .mag { flex: none; width: 13px; height: 13px; color: #86868b; stroke-width: 1.7; }" +
     ".pill input { flex: 1; min-width: 0; height: 100%; background: transparent; border: none; outline: none; color: inherit; font-size: 13px; font-weight: 510; text-align: left; caret-color: #0a84ff; }" +
     ".pill input::placeholder { color: #86868b; font-weight: 400; }" +
@@ -68,5 +82,16 @@
     ".pill:focus-within { background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), 0 0 0 3px rgba(10,132,255,.28), 0 1px 2px rgba(0,0,0,.12); }" +
     ".hud[data-scheme='dark'] .pill:focus-within { background: rgba(58,58,62,.85); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2), 0 0 0 3px rgba(10,132,255,.35); }" +
     "#h-tr.busy { color: #0a84ff; animation: hudspin 1s linear infinite; }" +
-    "@keyframes hudspin { to { transform: rotate(360deg); } }";
+    "@keyframes hudspin { to { transform: rotate(360deg); } }" +
+
+    /* ===== 長押し蓄積リング（広告ブロッカー恒久除外） ===== */
+    ".press { position: relative; }" +
+    ".press .ring { position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;" +
+    "  background: conic-gradient(#0a84ff calc(var(--p, 0) * 1%), rgba(10,132,255,.14) 0);" +
+    "  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
+    "  mask: radial-gradient(closest-side, transparent calc(100% - 3.2px), #000 calc(100% - 3.2px));" +
+    "  opacity: 0; transition: opacity .12s; filter: drop-shadow(0 0 3px rgba(10,132,255,.6)); }" +
+    ".press.pressing .ring { opacity: 1; }" +
+    ".press.pressing { color: #0a84ff; transform: scale(.9); }" +
+    ".press.done .ring { background: conic-gradient(#30d158 100%, rgba(48,209,88,.2) 0); opacity: 1; }";
   root.appendChild(style);

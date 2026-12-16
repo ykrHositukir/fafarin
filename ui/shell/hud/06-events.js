@@ -17,6 +17,19 @@
       if (side !== S.side) { S.side = side; hudEl.dataset.side = side ? "1" : "0"; }
       return;
     }
+    if (ev.type === "adstats") {
+      /* 広告ブロッカー状態のプッシュ（blocker.report / setEnabled / 除外変更） */
+      S.ab.enabled = ev.enabled !== false;
+      S.ab.total = ev.total || 0;
+      S.ab.bytes = ev.bytes || 0;
+      S.ab.timeSavedMs = ev.timeSavedMs || 0;
+      if (ev.host) S.ab.host = ev.host;
+      S.ab.exclusions = ev.exclusions || [];
+      S.ab.loaded = true;
+      var pop = $("h-pop");
+      if (!pop.hidden && pop.dataset.kind === "adblock") renderAdblockPop();
+      return;
+    }
     if (ev.type === "ctxmenu") {
       var t = null;
       for (var i = 0; i < S.tabs.length; i++) if (S.tabs[i].active) t = S.tabs[i];
@@ -88,12 +101,13 @@
     if (st.toolbar) S.mode = st.toolbar;
     if (st.scheme) S.scheme = st.scheme;
     applyMode(); applyScheme();
-    document.documentElement.style.setProperty("--fafarin-hud-h", st.toolbar === "safari1" ? "84px" : "52px");
+    document.documentElement.style.setProperty("--fafarin-hud-h", "84px");
     document.documentElement.dataset.fafarinHud = "1";
     renderTabs();
     invoke("tabs.list").then(function (v) {
       if (v && v.tabs) { S.tabs = v.tabs; renderTabs(); }
     });
+    refreshAdb();
     if (st.boot && tb.animate) {
       tb.classList.add("boot");
       var anim = tb.animate([

@@ -1,5 +1,9 @@
 
-  /* ---------- DOM 構築 ---------- */
+  /* ---------- DOM 構築（macOS 27 Safari 準拠レイアウト） ----------
+     1 行目: トラフィックライト / サイド / 戻る進む / ホーム / クラウド+DL /
+             中央アドレスピル（拡張アイコン=広告ブロッカー・再読込・翻訳）/
+             共有・プライベート・新規タブ・タブ概要
+     2 行目: タブストリップ（全タブ・アクティブ強調） */
   var el = document.createElement("div");
   el.className = "hud";
   el.dataset.mode = "safari2";
@@ -17,16 +21,23 @@
           '<i class="sep"></i>' +
           '<button id="h-fwd" title="進む">' + GLYPHS.fwd + '</button>' +
         '</div>' +
+        '<button class="icon" id="h-home" title="ホーム">' + GLYPHS.home + '</button>' +
+        '<div class="g seg">' +
+          '<button id="h-cloud" title="iCloud タブ">' + GLYPHS.cloud + '</button>' +
+          '<i class="sep"></i>' +
+          '<button id="h-dl" title="ダウンロード">' + GLYPHS.dl + '</button>' +
+        '</div>' +
         '<form class="g pill" id="h-addr" autocomplete="off">' +
           GLYPHS.mag +
           '<input id="h-url" spellcheck="false" placeholder="検索またはウェブサイト名を入力" aria-label="アドレスと検索">' +
+          '<button type="button" class="mini press" id="h-shield" title="広告ブロッカー（長押しでこのサイトを常にオフ）">' +
+            '<span class="ring"></span>' + GLYPHS.shield + '</button>' +
           '<button type="button" class="mini" id="h-reload" title="再読み込み">' + GLYPHS.reload + '</button>' +
           '<button type="button" class="mini" id="h-tr" title="ページを翻訳">' + GLYPHS.tr + '</button>' +
         '</form>' +
-        '<div class="tabs" id="h-tabs"></div>' +
         '<div class="g grp">' +
-          '<button id="h-ext" title="拡張機能">' + GLYPHS.ext + '</button>' +
           '<button id="h-share" title="共有">' + GLYPHS.share + '</button>' +
+          '<button id="h-priv" title="プライベートウィンドウ">' + GLYPHS.priv + '</button>' +
           '<button id="h-newtab" title="新しいタブ">' + GLYPHS.plus + '</button>' +
           '<button id="h-overview" title="タブの概要">' + GLYPHS.ov + '</button>' +
         '</div>' +
@@ -57,6 +68,7 @@
     $("h-menu").innerHTML = "";
     $("h-pop").hidden = true;
     $("h-scrim").hidden = true;
+    hudEl.classList.remove("menu-open");
   }
   function showMenu(x, y, items) {
     var m = $("h-menu");
@@ -100,6 +112,7 @@
     m.style.left = "0px"; m.style.top = "0px"; m.style.visibility = "hidden";
     m.hidden = false;
     $("h-scrim").hidden = false;
+    hudEl.classList.add("menu-open");
     requestAnimationFrame(function () {
       var mw = m.offsetWidth, mh = m.offsetHeight;
       var nx = x, ny = y;
@@ -134,7 +147,7 @@
     return b;
   }
   function renderTabs() {
-    ["h-tabs", "h-tabs1"].forEach(function (id) {
+    ["h-tabs1"].forEach(function (id) {
       var list = $(id);
       if (!list) return;
       list.innerHTML = "";
@@ -145,4 +158,9 @@
     urlInput.value = a && !a.isStart ? (hostOf(a.url) || a.url) : "";
     $("h-back").disabled = !(a && a.canBack);
     $("h-fwd").disabled = !(a && a.canFwd);
+    /* スタートページ / 設定画面では共有を無効化（本家 Safari 準拠） */
+    var shareable = !!a && !a.isStart && !!a.url && a.url.indexOf("/settings/") < 0 &&
+      a.url.indexOf("fafarin") !== 0;
+    $("h-share").disabled = !shareable;
+    if (S.ab) S.ab.host = a && !a.isStart ? hostOf(a.url) : "";
   }
