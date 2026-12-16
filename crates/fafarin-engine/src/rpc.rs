@@ -21,6 +21,7 @@ pub fn dispatch(
         // ---- タブ ----
         "tabs.list" | "tabs.state" => Ok(json!({
             "tabs": st.browser.tabs_json(),
+            "groups": st.browser.groups_json(),
             "engine": st.browser.engine,
             "theme": st.browser.theme,
         })),
@@ -39,12 +40,90 @@ pub fn dispatch(
         }
         "tabs.close" => {
             let id = p("id").as_u64().unwrap_or(st.browser.active);
-            if let Some(url) = st.browser.close_tab(id) {
-                load_active(st, &url);
+            match st.browser.close_tab(id) {
+                Ok(Some(url)) => load_active(st, &url),
+                Ok(None) => {}
+                Err(msg) => {
+                    // ピン留めタブは閉じられない（UI へ理由を返す）
+                    return Err(msg);
+                }
             }
             // 一時オフはタブ単位 → 閉じたタブのフラグを落とす
             st.adblock_taboff.remove(&id);
             emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        "tabs.pin" => {
+            // ピン留め: 閉じられなくなり、セッション復元では常に復元される
+            let id = p("id").as_u64().unwrap_or(st.browser.active);
+            let pinned = p("pinned").as_bool().unwrap_or(true);
+            if let Some(t) = st.browser.tabs.iter_mut().find(|t| t.id == id) {
+                t.pinned = pinned;
+            }
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        // ---- タブグループ ----
+        "groups.list" => Ok(json!({
+            "groups": st.browser.groups_json(),
+            "tabs": st.browser.tabs_json(),
+        })),
+        "groups.create" => {
+            let name = p("name").as_str().unwrap_or("").to_string();
+            let g = st.browser.new_group(&name);
+            let gid = g.id;
+            // tabId があればそのタブをグループへ入れる
+            if let Some(id) = p("tabId").as_u64() {
+                if let Some(t) = st.browser.tabs.iter_mut().find(|t| t.id == id) {
+                    t.group = Some(gid);
+                }
+            }
+            emit_tabs(st);
+            Ok(json!({"id": gid, "groups": st.browser.groups_json()}))
+        }
+        "groups.rename" => {
+            let id = p("id").as_u64().unwrap_or(0);
+            let name = p("name").as_str().unwrap_or("").trim().to_string();
+            if let Some(g) = st.browser.groups.iter_mut().find(|g| g.id == id) {
+                if !name.is_empty() {
+                    g.name = name;
+                }
+            }
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        "groups.remove" => {
+            let id = p("id").as_u64().unwrap_or(0);
+            st.browser.groups.retain(|g| g.id != id);
+            for t in st.browser.tabs.iter_mut() {
+                if t.group == Some(id) {
+                    t.group = None;
+                }
+            }
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        "tabs.setGroup" => {
+            let id = p("id").as_u64().unwrap_or(st.browser.active);
+            let gid = p("group").as_u64();
+            if let Some(t) = st.browser.tabs.iter_mut().find(|t| t.id == id) {
+                t.group = gid;
+            }
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        // ---- セッション復元（自動 / 確認ポップアップ / オフ） ----
+        "session.restore" => {
+            if let Some(url) = apply_saved_session(st) {
+                load_active(st, &url);
+            }
+            st.session_dismissed = true;
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        "session.dismiss" => {
+            // 「復元しない」を選択（この起動中は再度出さない）
+            st.session_dismissed = true;
             Ok(Value::Bool(true))
         }
         "tabs.activate" => {
@@ -145,11 +224,28 @@ pub fn dispatch(
             // boot は読み出し時に消費（初回の 1 ページ目だけドロップアニメ）。
             let boot = !st.boot_anim_done;
             st.boot_anim_done = true;
+            // セッション復元の確認ポップアップ（"ask" モード & 未復元 & 未回答）
+            let saved_count = st
+                .saved_session
+                .as_ref()
+                .and_then(|v| v.get("tabs"))
+                .and_then(|t| t.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
+            let prompt = !st.session_dismissed
+                && st.cfg.settings.session_restore == "ask"
+                && saved_count > 0;
             Ok(json!({
                 "enabled": st.browser.theme == "safari",
                 "toolbar": st.cfg.settings.toolbar,
                 "scheme": st.cfg.settings.scheme,
                 "boot": boot,
+                "tabLayout": st.cfg.settings.tab_layout,
+                "tabStack": st.cfg.settings.tab_stack,
+                "tabWAct": st.cfg.settings.tab_w_act,
+                "tabWInact": st.cfg.settings.tab_w_inact,
+                "restorePrompt": prompt,
+                "restoreCount": saved_count,
             }))
         }
         "ui.side" => {
@@ -269,6 +365,28 @@ pub fn dispatch(
                     Value::String(s) => Some(s.clone()),
                     _ => st.cfg.settings.start_background.clone(),
                 };
+            }
+            if let Some(v) = patch.get("tab_layout").and_then(|v| v.as_str()) {
+                st.cfg.settings.tab_layout = match v {
+                    "equal" => "equal".to_string(),
+                    _ => "big".to_string(),
+                };
+            }
+            if let Some(v) = patch.get("session_restore").and_then(|v| v.as_str()) {
+                st.cfg.settings.session_restore = match v {
+                    "ask" => "ask".to_string(),
+                    "off" => "off".to_string(),
+                    _ => "auto".to_string(),
+                };
+            }
+            if let Some(v) = patch.get("tab_stack").and_then(|v| v.as_u64()) {
+                st.cfg.settings.tab_stack = (v as u32).clamp(1, 3);
+            }
+            if let Some(v) = patch.get("tab_w_act").and_then(|v| v.as_f64()) {
+                st.cfg.settings.tab_w_act = v.clamp(0.0, 2000.0);
+            }
+            if let Some(v) = patch.get("tab_w_inact").and_then(|v| v.as_f64()) {
+                st.cfg.settings.tab_w_inact = v.clamp(0.0, 2000.0);
             }
             save_settings(st);
             if theme_changed {
@@ -516,15 +634,17 @@ pub fn load_active(st: &State, url: &str) {
     }
 }
 
-/// タブ状態をシェル UI とページ内 HUD へ通知。
+/// タブ状態をシェル UI とページ内 HUD へ通知（セッションも併せて保存）。
 pub fn emit_tabs(st: &State) {
     let ev = json!({
         "type": "tabs",
         "tabs": st.browser.tabs_json(),
+        "groups": st.browser.groups_json(),
         "engine": st.browser.engine,
         "theme": st.browser.theme,
     });
     emit_event(st, &ev);
+    save_session(st);
 }
 
 /// 広告ブロッカー状態を UI（シェル + ページ内 HUD / スタート）へ通知。
@@ -568,11 +688,43 @@ fn save_settings(st: &State) {
         "scheme": st.cfg.settings.scheme,
         "startup": st.cfg.settings.startup,
         "start_background": st.cfg.settings.start_background,
+        "tab_layout": st.cfg.settings.tab_layout,
+        "session_restore": st.cfg.settings.session_restore,
+        "tab_stack": st.cfg.settings.tab_stack,
+        "tab_w_act": st.cfg.settings.tab_w_act,
+        "tab_w_inact": st.cfg.settings.tab_w_inact,
     });
     let path = st.cfg.data_dir.join("settings.json");
     if let Ok(s) = serde_json::to_string_pretty(&v) {
         let _ = std::fs::write(path, s);
     }
+}
+
+/// セッション（タブ / グループ）を session.json へ保存。
+/// emit_tabs のたびに呼ぶ（書き込みは小さく、頻度も人間操作レベル）。
+fn save_session(st: &State) {
+    let v = st.browser.session_json();
+    if let Ok(s) = serde_json::to_string(&v) {
+        let _ = std::fs::write(st.cfg.data_dir.join("session.json"), s);
+    }
+}
+
+/// session.json を読み込む（無い / 壊れている / タブ 0 枚なら None）。
+pub fn load_session(data_dir: &std::path::Path) -> Option<Value> {
+    let raw = std::fs::read_to_string(data_dir.join("session.json")).ok()?;
+    let v: Value = serde_json::from_str(&raw).ok()?;
+    let n = v.get("tabs")?.as_array()?.len();
+    if n == 0 {
+        return None;
+    }
+    Some(v)
+}
+
+/// セッションを復元する（saved_session を適用）。アクティブ URL を返す。
+pub fn apply_saved_session(st: &mut State) -> Option<String> {
+    let v = st.saved_session.clone()?;
+    let url = st.browser.apply_session(&v)?;
+    Some(url)
 }
 
 #[allow(unused)]
