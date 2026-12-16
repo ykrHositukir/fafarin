@@ -37,6 +37,9 @@ pub struct EngineSettings {
     /// スタートページ "fafarin" | "vivaldi" | "custom"
     #[serde(default = "default_startup")]
     pub startup: String,
+    /// スタート背景（None ならデスクトップが透ける半透明・画像 URL/パスならそれを敷く）
+    #[serde(default)]
+    pub start_background: Option<String>,
 }
 
 fn default_toolbar() -> String {
@@ -57,6 +60,7 @@ impl Default for EngineSettings {
             toolbar: default_toolbar(),
             scheme: default_scheme(),
             startup: default_startup(),
+            start_background: None,
         }
     }
 }

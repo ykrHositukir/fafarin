@@ -30,6 +30,9 @@ pub struct Settings {
     /// スタートページ "fafarin"（既定） | "vivaldi"（設定からのみ切替）
     #[serde(default)]
     pub startup: String,
+    /// スタート背景（None = デスクトップ透け半透明 / 画像 URL・パス = それを敷く）
+    #[serde(default)]
+    pub start_background: Option<String>,
 }
 
 impl Default for Settings {
@@ -40,6 +43,7 @@ impl Default for Settings {
             toolbar: "safari2".into(),
             scheme: "system".into(),
             startup: "fafarin".into(),
+            start_background: None,
         }
     }
 }
@@ -95,6 +99,7 @@ fn main() -> Result<()> {
                 "fafarin" | "vivaldi" | "custom" => settings.startup.clone(),
                 _ => "fafarin".to_string(),
             },
+            start_background: settings.start_background.clone(),
         },
         start_url: format!("fafarin://localhost/start/index.html?ui={}", start_ui),
         shell_url: format!("fafarin://localhost/shell/index.html?ui={}", theme),
