@@ -10,7 +10,7 @@
   // ---- テーマ (?ui= をシェルから引き継ぐ・既定 safari / Vivaldi は設定からのみ切替) ----
   const params = new URLSearchParams(location.search);
   let ui = params.get("ui");
-  if (!["vivaldi", "safari", "original"].includes(ui)) ui = "safari";
+  if (!!["vivaldi", "safari", "original"].includes(ui)) ui = "safari";
   document.body.dataset.ui = ui;
   // システムのダークモード追従（settings の scheme はシェル側で管理するためここは OS 値のみ）
   function applyOsScheme() {
@@ -226,6 +226,44 @@
   tickClock();
   setInterval(tickClock, 15000);
 
+  // ---- 時計ウィジェットの見た目（太さ / 縦伸び / 色・エディットで変更し永続化） ----
+  const CLOCK_LS = "fafarin.spw.clock";
+  const CLOCK_COLORS = ["#ffffff", "#ffd60a", "#ff9f0a", "#ff375f", "#bf5af2", "#0a84ff", "#30d158"];
+  function clockStyle() {
+    try { return JSON.parse(localStorage.getItem(CLOCK_LS) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function applyClockStyle() {
+    const st = clockStyle();
+    const clock = $("#spw-clock");
+    if (!clock) return;
+    clock.style.setProperty("--cw", String(st.w || 640));
+    clock.style.setProperty("--csy", String(st.sy || 1));
+    clock.style.setProperty("--cc", st.c || "#ffffff");
+    document.querySelectorAll("#spw-clock-colors button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.c === (st.c || "#ffffff"));
+    });
+  }
+  function saveClockStyle(patch) {
+    const st = Object.assign(clockStyle(), patch);
+    try { localStorage.setItem(CLOCK_LS, JSON.stringify(st)); } catch (e) {}
+    applyClockStyle();
+  }
+  (function initClockStyle() {
+    const box = $("#spw-clock-colors");
+    if (box) {
+      CLOCK_COLORS.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.c = c;
+        b.style.background = c;
+        b.title = "文字色を " + c + " に変更";
+        b.addEventListener("click", () => saveClockStyle({ c }));
+        box.appendChild(b);
+      });
+    }
+    applyClockStyle();
+  })();
+
   // ---- ウィジェット エディットモード（掴んで移動・位置は localStorage 永続化） ----
   const LS_POS = "fafarin.spw.pos.";
   const spWidgets = $$(".spw");
@@ -257,10 +295,23 @@
   $("#sp-edit-done")?.addEventListener("click", () => setEditing(false));
   spWidgets.forEach((w) => {
     let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+    /* 時計の時間文字は別役割: 横ドラッグ=太さ / 下ドラッグ=縦長 */
+    let glyphDrag = false, gW = 640, gSy = 1;
     w.addEventListener("pointerdown", (e) => {
       if (!editing) return;
       e.preventDefault();
+      const onTime = e.target.closest && e.target.closest(".spw-clock-time") && w.id === "spw-clock";
       const r = w.getBoundingClientRect();
+      if (onTime) {
+        glyphDrag = true;
+        const st = clockStyle();
+        gW = st.w || 640;
+        gSy = st.sy || 1;
+        sx = e.clientX; sy = e.clientY;
+        w.setPointerCapture(e.pointerId);
+        window.toast("横へドラッグ=太さ / 下へドラッグ=縦長");
+        return;
+      }
       w.style.right = "auto";
       w.style.left = r.left + "px";
       w.style.top = r.top + "px";
@@ -270,6 +321,13 @@
       w.setPointerCapture(e.pointerId);
     });
     w.addEventListener("pointermove", (e) => {
+      if (glyphDrag) {
+        const wgt = Math.max(200, Math.min(900, Math.round(gW + (e.clientX - sx) * 2.2)));
+        const stretch = Math.max(0.8, Math.min(2.2, +(gSy + (e.clientY - sy) / 160).toFixed(3)));
+        w.style.setProperty("--cw", String(wgt));
+        w.style.setProperty("--csy", String(stretch));
+        return;
+      }
       if (!drag) return;
       const nx = ox + (e.clientX - sx);
       const ny = oy + (e.clientY - sy);
@@ -277,6 +335,14 @@
       w.style.top = Math.max(6, Math.min(ny, window.innerHeight - 70)) + "px";
     });
     w.addEventListener("pointerup", () => {
+      if (glyphDrag) {
+        glyphDrag = false;
+        saveClockStyle({
+          w: parseInt(w.style.getPropertyValue("--cw") || "640", 10),
+          sy: parseFloat(w.style.getPropertyValue("--csy") || "1")
+        });
+        return;
+      }
       if (!drag) return;
       drag = false;
       try {
