@@ -22,6 +22,18 @@ pub struct Tab {
     pub pinned: bool,
     /// 所属タブグループ（None = 未所属）
     pub group: Option<u64>,
+    /// ページズーム（1.0 = 100%・0.25〜5.0。Safari 互換のページ単位ズーム）
+    pub zoom: f64,
+    /// ミュート（Safari 互換: タブ単位の音声ミュート・タブにスピーカー字形を出す）
+    pub muted: bool,
+}
+
+/// 閉じたタブ（「閉じたタブを開く」用スタック・最大 30 件）
+#[derive(Debug, Clone)]
+pub struct ClosedTab {
+    pub url: String,
+    pub title: String,
+    pub icon: String,
 }
 
 pub fn is_start(url: &str) -> bool {
@@ -58,6 +70,8 @@ impl Tab {
             icon: String::new(),
             pinned: false,
             group: None,
+            zoom: 1.0,
+            muted: false,
         }
     }
 
@@ -123,6 +137,8 @@ pub struct Browser {
     pub next_gid: u64,
     /// シェルから報告されたコンテンツ領域 (x, y, w, h) 論理 px
     pub geom: Option<(f64, f64, f64, f64)>,
+    /// 閉じたタブのスタック（tabs.reopen で最後の 1 枚を復元）
+    pub closed: Vec<ClosedTab>,
 }
 
 impl Browser {
@@ -138,6 +154,7 @@ impl Browser {
             groups: Vec::new(),
             next_gid: 1,
             geom: None,
+            closed: Vec::new(),
         }
     }
 
@@ -183,6 +200,56 @@ impl Browser {
         self.groups.iter().find(|g| g.id == gid)
     }
 
+    /// 閉じたタブをスタックへ積む（最大 30 件・スタートページは対象外）
+    fn push_closed(&mut self, t: &Tab) {
+        if t.is_start() {
+            return;
+        }
+        self.closed.push(ClosedTab {
+            url: t.url.clone(),
+            title: t.title.clone(),
+            icon: t.icon.clone(),
+        });
+        let n = self.closed.len();
+        if n > 30 {
+            self.closed.drain(0..n - 30);
+        }
+    }
+
+    /// 最後に閉じたタブを復元してアクティブ化する（復元したタブの URL を返す）。
+    pub fn reopen_closed(&mut self) -> Option<(u64, String)> {
+        let c = self.closed.pop()?;
+        let id = self.next_id;
+        self.next_id += 1;
+        let mut t = Tab::new(id, c.url.clone());
+        if !c.title.trim().is_empty() {
+            t.title = c.title;
+        }
+        t.icon = c.icon;
+        let url = t.url.clone();
+        self.tabs.push(t);
+        self.active = id;
+        Some((id, url))
+    }
+
+    /// タブを複製して右隣に挿入・アクティブ化する（Safari 互換）。
+    pub fn duplicate_tab(&mut self, id: u64) -> Option<(u64, String)> {
+        let src = self.tabs.iter().position(|t| t.id == id)?;
+        let src_url = self.tabs[src].url.clone();
+        if is_start(&src_url) {
+            return None;
+        }
+        let nid = self.next_id;
+        self.next_id += 1;
+        let mut t = Tab::new(nid, src_url.clone());
+        t.title = self.tabs[src].title.clone();
+        t.icon = self.tabs[src].icon.clone();
+        let url = t.url.clone();
+        self.tabs.insert(src + 1, t);
+        self.active = nid;
+        Some((nid, url))
+    }
+
     /// タブを閉じる。最後の 1 枚はスタートタブの新規作成で置換する。
     /// ピン留めタブは閉じられない（Err を返す）。
     /// 戻り値: 閉じた後にロードすべき URL（アクティブタブが変化した場合のみ）。
@@ -195,6 +262,8 @@ impl Browser {
             return Err("ピン留めされたタブはピンを外してから閉じてください".into());
         }
         let was_active = self.active == id;
+        let closed = self.tabs[idx].clone();
+        self.push_closed(&closed);
         self.tabs.remove(idx);
         if self.tabs.is_empty() {
             let nid = self.open_tab(None);
@@ -225,6 +294,8 @@ impl Browser {
                     "canFwd": t.can_fwd(),
                     "pinned": t.pinned,
                     "group": t.group,
+                    "zoom": t.zoom,
+                    "muted": t.muted,
                 })
             })
             .collect();
@@ -258,6 +329,8 @@ impl Browser {
                     "icon": t.icon,
                     "pinned": t.pinned,
                     "group": t.group,
+                    "zoom": t.zoom,
+                    "muted": t.muted,
                 }))
                 .collect::<Vec<_>>(),
             "groups": self
@@ -293,6 +366,12 @@ impl Browser {
             }
             t.pinned = item.get("pinned").and_then(|x| x.as_bool()).unwrap_or(false);
             t.group = item.get("group").and_then(|x| x.as_u64());
+            t.zoom = item
+                .get("zoom")
+                .and_then(|x| x.as_f64())
+                .map(|z| z.clamp(0.25, 5.0))
+                .unwrap_or(1.0);
+            t.muted = item.get("muted").and_then(|x| x.as_bool()).unwrap_or(false);
             new_tabs.push(t);
         }
         if new_tabs.is_empty() {
@@ -389,6 +468,31 @@ mod tests {
         assert_eq!(b.tabs.len(), 1);
         b.active_mut().unwrap().pinned = false;
         assert!(b.close_tab(id).is_ok());
+    }
+
+    #[test]
+    fn reopen_and_duplicate() {
+        let mut b = Browser::new(
+            "safari".into(),
+            "google".into(),
+            "fafarin://localhost/start/index.html".into(),
+        );
+        b.open_tab(Some("https://example.com".into()));
+        let dup_src = b.active;
+        let (nid, url) = b.duplicate_tab(dup_src).unwrap();
+        assert_eq!(url, "https://example.com");
+        assert_eq!(b.active, nid);
+        let closed_id = nid;
+        b.close_tab(closed_id).unwrap();
+        assert_eq!(b.closed.len(), 1);
+        let (rid, rurl) = b.reopen_closed().unwrap();
+        assert_eq!(rurl, "https://example.com");
+        assert_eq!(b.active, rid);
+        // スタートページは複製・スタック対象外
+        let start_id = b.tabs.iter().find(|t| t.is_start()).map(|t| t.id).unwrap();
+        assert!(b.duplicate_tab(start_id).is_none());
+        b.close_tab(start_id).unwrap();
+        assert_eq!(b.closed.len(), 0);
     }
 
     #[test]
