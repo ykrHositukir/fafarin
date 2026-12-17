@@ -1,5 +1,5 @@
 #
-# publish-release.ps1 — ビルド済みインストーラを GitHub Release v0.1.0 へ公開
+# publish-release.ps1 — ビルド済みインストーラを GitHub Release v0.2.0 へ公開
 #
 # 前提: GitHub Actions 上で実行（actions/checkout の保存クレデンシャルを利用）。
 #   windows-installer.yml に permissions: contents: write があるため、checkout が
@@ -10,8 +10,8 @@
 #
 param(
     [Parameter(Mandatory = $true)][string]$InstallerPath,
-    [string]$Tag = "v0.1.0",
-    [string]$AssetName = "Fafarin-Setup-0.1.0.exe"
+    [string]$Tag = "v0.2.0",
+    [string]$AssetName = "Fafarin-Setup-0.2.0.exe"
 )
 
 $ErrorActionPreference = "Stop"
@@ -81,7 +81,7 @@ try {
         }
     } else {
         Note "creating release $Tag"
-        $notes = "Windows インストーラ（main ブランチの自動ビルド）。`n`n- Fafarin-Setup-0.1.0.exe をダウンロードして実行`n- インストール先: %LOCALAPPDATA%\Fafarin（管理者権限不要）"
+        $notes = "Windows インストーラ（main ブランチの自動ビルド）。`n`n- Fafarin-Setup-0.2.0.exe をダウンロードして実行`n- インストール先: %LOCALAPPDATA%\Fafarin（管理者権限不要）"
         $body = @{
             tag_name         = $Tag
             target_commitish = $sha

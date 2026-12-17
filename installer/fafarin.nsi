@@ -10,12 +10,15 @@
 Unicode true
 
 !define APP_NAME      "Fafarin"
-!define APP_VERSION   "0.1.0"
+!define APP_VERSION   "0.2.0"
 !define APP_EXE       "fafarin-app.exe"
-!define APP_PUBLISHER "Fafarin Project"
+!define APP_PUBLISHER "MaruRiln"
 !define APP_URL       "https://github.com/ykrHositukir/fafarin"
+!define APP_ICON      "fafarin.ico"
 
 Name "${APP_NAME} ${APP_VERSION}"
+Icon "${APP_ICON}"
+UninstallIcon "${APP_ICON}"
 OutFile "output\Fafarin-Setup-${APP_VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Fafarin"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
@@ -61,10 +64,10 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" \
     "DisplayVersion" "${APP_VERSION}"
 
-  ; ショートカット
+  ; ショートカット（アイコン付き）
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
-  CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
+  CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+  CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\アンインストール.lnk" "$INSTDIR\uninstall.exe"
 
   ; アンインストーラ
