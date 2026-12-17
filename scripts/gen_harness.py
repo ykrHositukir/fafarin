@@ -25,6 +25,7 @@ ad_js = m.group(1) if m else ""
 STUB = """<script>
 /* ---- harness stub RPC (inject.rs の cefQuery シム相当) ---- */
 (function () {
+  window.__fafarinHudDebug = true;
   window.__fafarinHandlers = [];
   window.__fafarinEvent = function (ev) {
     (window.__fafarinHandlers || []).forEach(function (h) { try { h(ev); } catch (e) {} });
@@ -55,10 +56,24 @@ STUB = """<script>
     switch (req.method) {
       case "hud.state":
         reply(o, { enabled: true, toolbar: q.get("mode") || "safari2",
-                   scheme: q.get("scheme") || "light", boot: false });
+                   scheme: q.get("scheme") || "light", boot: false,
+                   bootAnim: q.has("boot"), tabLayout: "big", tabStack: 1,
+                   tabWAct: 0, tabWInact: 0,
+                   bookmarksBar: q.has("bbar"), restorePrompt: false, restoreCount: 0 });
         return;
       case "tabs.list":
         reply(o, { tabs: window.__tabs, engine: "google", theme: "safari" });
+        return;
+      case "bookmarks.list":
+        reply(o, { items: [
+          { title: "Apple (日本)", url: "https://www.apple.com/jp/" },
+          { title: "GitHub", url: "https://github.com" },
+          { title: "Human Interface Guidelines", url: "https://developer.apple.com/design/" },
+          { title: "Qiita", url: "https://qiita.com/" }
+        ]});
+        return;
+      case "reading.list":
+        reply(o, { items: [] });
         return;
       case "blocker.stats":
         reply(o, stats());
@@ -98,6 +113,7 @@ PAGE_BODY = """
     <blockquote>「ガラスはコンテンツを隠さない。(context を) 拡張する」</blockquote>
     <p>半透明レイヤーの色は背景に応じて適応的に変化します。明るい背景では白半透明、
     暗い背景では黒半透明が選ばれ、コントラストが自動的に保たれます。</p>
+    <p>関連記事: <a href="https://example.com/articles/glass-2027">Liquid Glass の進化（2027 年版）</a>をあわせてお読みください。リンクにホバーすると左下のステータスバーに URL が表示されます。</p>
     <p>このページにはデモ用の広告コンテナが 2 つ埋め込まれています。シールドボタンを
     押すとブロック状況と累計統計を確認できます。</p>
   </article>

@@ -8,7 +8,7 @@
   const $$ = (s) => document.querySelectorAll(s);
   const invoke = (m, p) => window.fafarin.invoke(m, p || {});
 
-  let S = { ui_theme: "safari", toolbar: "safari2", scheme: "system", startup: "fafarin", search_engine: "google", tab_layout: "big", session_restore: "auto", tab_stack: 1, tab_w_act: 0, tab_w_inact: 0 };
+  let S = { ui_theme: "safari", toolbar: "safari2", scheme: "system", startup: "fafarin", search_engine: "google", tab_layout: "big", session_restore: "auto", tab_stack: 1, tab_w_act: 0, tab_w_inact: 0, boot_anim: true, bookmarks_bar: false };
 
   function applyScheme() {
     const sys = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -55,6 +55,22 @@
   bindSeg("seg-tablayout", "tab_layout");
   bindSeg("seg-restore", "session_restore");
   bindSeg("seg-tabstack", "tab_stack");
+  /* ブール値系は "1"/"0" 文字列で受けて bool へ詰め替える */
+  bindSeg("seg-bootanim", "boot_anim_str", (v) => {
+    const on = v === "1";
+    S.boot_anim = on;
+    invoke("settings.set", { patch: { boot_anim: on } }).catch(() => {});
+  });
+  bindSeg("seg-bbar", "bbar_str", (v) => {
+    const on = v === "1";
+    S.bookmarks_bar = on;
+    invoke("settings.set", { patch: { bookmarks_bar: on } }).catch(() => {});
+  });
+  function syncBoolSeg(id, value) {
+    const seg = document.getElementById(id);
+    if (!seg) return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.v === (value ? "1" : "0")));
+  }
 
   /* ---- 検索エンジン ---- */
   invoke("search.listEngines").then((list) => {
@@ -182,6 +198,8 @@
     syncSeg("seg-tablayout", S.tab_layout);
     syncSeg("seg-restore", S.session_restore);
     syncSeg("seg-tabstack", String(S.tab_stack || 1));
+    syncBoolSeg("seg-bootanim", S.boot_anim !== false);
+    syncBoolSeg("seg-bbar", S.bookmarks_bar === true);
     const sel = $("#sel-engine");
     if (sel) sel.value = S.search_engine || "google";
   }).catch(() => { applyScheme(); });
