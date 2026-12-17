@@ -133,6 +133,24 @@ pub fn dispatch(
                 st.browser.active = id;
                 load_active(st, &url);
             }
+            apply_view_settings(st);
+            emit_tabs(st);
+            Ok(Value::Bool(true))
+        }
+        // ---- 閉じたタブを開く / タブを複製（Safari 互換） ----
+        "tabs.reopen" => {
+            if let Some((_, url)) = st.browser.reopen_closed() {
+                load_active(st, &url);
+            }
+            emit_tabs(st);
+            Ok(json!({"count": st.browser.closed.len()}))
+        }
+        "tabs.duplicate" => {
+            let id = p("id").as_u64().unwrap_or(st.browser.active);
+            match st.browser.duplicate_tab(id) {
+                Some((_, url)) => load_active(st, &url),
+                None => return Err("このタブは複製できません".into()),
+            }
             emit_tabs(st);
             Ok(Value::Bool(true))
         }
@@ -182,6 +200,53 @@ pub fn dispatch(
             if let Some(c) = st.content.as_ref() {
                 let _ = c.reload();
             }
+            Ok(Value::Bool(true))
+        }
+        "nav.stop" => {
+            // 読み込み停止（Safari 互換: x ボタン / Esc / ⌘.）
+            if let Some(c) = st.content.as_ref() {
+                let _ = c.evaluate_script("try{window.stop()}catch(e){}");
+            }
+            Ok(Value::Bool(true))
+        }
+        "nav.history" => {
+            // 戻る/進む長押しメニュー用: アクティブタブの履歴一覧を返す
+            let dir = p("dir").as_str().unwrap_or("back").to_string();
+            let Some(t) = st.browser.active_tab() else {
+                return Ok(json!({"items": []}));
+            };
+            let mut items: Vec<Value> = Vec::new();
+            if dir == "fwd" {
+                for i in (t.hidx + 1)..t.hist.len() {
+                    items.push(json!({"url": t.hist[i], "title": hist_title(&t.hist[i])}));
+                }
+            } else {
+                for i in (0..t.hidx).rev() {
+                    items.push(json!({"url": t.hist[i], "title": hist_title(&t.hist[i])}));
+                }
+            }
+            Ok(json!({"items": items}))
+        }
+        // ---- ページズーム（Safari 互換・タブ単位で永続化） ----
+        "page.zoom" => {
+            let pct = p("pct").as_f64().unwrap_or(100.0);
+            let z = (pct / 100.0).clamp(0.25, 5.0);
+            if let Some(t) = st.browser.active_mut() {
+                t.zoom = z;
+            }
+            apply_view_settings(st);
+            emit_tabs(st);
+            Ok(json!({"zoom": z}))
+        }
+        // ---- タブミュート（Safari 互換・タブ単位） ----
+        "tabs.mute" => {
+            let id = p("id").as_u64().unwrap_or(st.browser.active);
+            let muted = p("muted").as_bool().unwrap_or(true);
+            if let Some(t) = st.browser.tabs.iter_mut().find(|t| t.id == id) {
+                t.muted = muted;
+            }
+            apply_view_settings(st);
+            emit_tabs(st);
             Ok(Value::Bool(true))
         }
         "nav.start" => {
@@ -246,6 +311,8 @@ pub fn dispatch(
                 "tabWInact": st.cfg.settings.tab_w_inact,
                 "restorePrompt": prompt,
                 "restoreCount": saved_count,
+                "bootAnim": st.cfg.settings.boot_anim,
+                "bookmarksBar": st.cfg.settings.bookmarks_bar,
             }))
         }
         "ui.side" => {
@@ -292,6 +359,104 @@ pub fn dispatch(
             if let Some(w) = st.window.as_ref() {
                 let _ = w.drag_window();
             }
+            Ok(Value::Bool(true))
+        }
+        "window.fullscreen" => {
+            // フルスクリーン切替（F11 / ⌃⌘F 相当）
+            use tao::window::Fullscreen;
+            if let Some(w) = st.window.as_ref() {
+                let on = w.fullscreen().is_none();
+                if on {
+                    let _ = w.set_fullscreen(Some(Fullscreen::Borderless(None)));
+                } else {
+                    let _ = w.set_fullscreen(None);
+                }
+            }
+            Ok(Value::Bool(true))
+        }
+        // ---- 開発メニュー ----
+        "dev.open" => {
+            // Web インスペクタ（WebView2 の DevTools ウィンドウ）
+            // wry の devtools 機能を有効化済み（Cargo.toml）
+            if let Some(c) = st.content.as_ref() {
+                c.open_devtools();
+            }
+            Ok(Value::Bool(true))
+        }
+        "dev.source" => {
+            // ページのソースを表示（view-source: へ遷移）
+            let url = st.browser.active_tab().map(|t| t.url.clone()).unwrap_or_default();
+            if url.is_empty() || url.starts_with("view-source:") {
+                return Err("ソースを表示できるページがありません".into());
+            }
+            if let Some(c) = st.content.as_ref() {
+                let _ = c.load_url(&format!("view-source:{}", url));
+            }
+            Ok(Value::Bool(true))
+        }
+        // ---- ブックマーク（Safari 互換・bookmarks.json に永続化） ----
+        "bookmarks.list" => Ok(json!({"items": st.bookmarks.clone()})),
+        "bookmarks.add" => {
+            let title = p("title").as_str().unwrap_or("").trim().to_string();
+            let url = p("url").as_str().unwrap_or("").trim().to_string();
+            if url.is_empty() {
+                return Err("URL が空です".into());
+            }
+            if st.bookmarks.iter().any(|b| b.get("url").and_then(|v| v.as_str()) == Some(url.as_str())) {
+                return Err("既にブックマークに登録されています".into());
+            }
+            let item = json!({
+                "id": next_item_id(st),
+                "title": if title.is_empty() { tabs::host_of(&url) } else { title },
+                "url": url,
+            });
+            st.bookmarks.push(item.clone());
+            save_json(st, "bookmarks.json", &st.bookmarks);
+            emit_bookmarks(st);
+            Ok(item)
+        }
+        "bookmarks.remove" => {
+            let id = p("id").as_u64().unwrap_or(0);
+            let url = p("url").as_str().unwrap_or("").to_string();
+            st.bookmarks.retain(|b| {
+                (id != 0 && b.get("id").and_then(|v| v.as_u64()) != Some(id))
+                    || (!url.is_empty() && b.get("url").and_then(|v| v.as_str()) != Some(url.as_str()))
+            });
+            save_json(st, "bookmarks.json", &st.bookmarks);
+            emit_bookmarks(st);
+            Ok(Value::Bool(true))
+        }
+        // ---- 読書リスト（Safari 互換・readinglist.json に永続化） ----
+        "reading.list" => Ok(json!({"items": st.reading.clone()})),
+        "reading.add" => {
+            let title = p("title").as_str().unwrap_or("").trim().to_string();
+            let url = p("url").as_str().unwrap_or("").trim().to_string();
+            if url.is_empty() {
+                return Err("URL が空です".into());
+            }
+            if st.reading.iter().any(|b| b.get("url").and_then(|v| v.as_str()) == Some(url.as_str())) {
+                return Err("既に読書リストに登録されています".into());
+            }
+            let item = json!({
+                "id": next_item_id(st),
+                "title": if title.is_empty() { tabs::host_of(&url) } else { title },
+                "url": url,
+                "date": "",
+            });
+            st.reading.insert(0, item.clone());
+            save_json(st, "readinglist.json", &st.reading);
+            emit_bookmarks(st);
+            Ok(item)
+        }
+        "reading.remove" => {
+            let id = p("id").as_u64().unwrap_or(0);
+            let url = p("url").as_str().unwrap_or("").to_string();
+            st.reading.retain(|b| {
+                (id != 0 && b.get("id").and_then(|v| v.as_u64()) != Some(id))
+                    || (!url.is_empty() && b.get("url").and_then(|v| v.as_str()) != Some(url.as_str()))
+            });
+            save_json(st, "readinglist.json", &st.reading);
+            emit_bookmarks(st);
             Ok(Value::Bool(true))
         }
         // ---- テーマ / 検索 ----
@@ -390,6 +555,12 @@ pub fn dispatch(
             }
             if let Some(v) = patch.get("tab_w_inact").and_then(|v| v.as_f64()) {
                 st.cfg.settings.tab_w_inact = v.clamp(0.0, 2000.0);
+            }
+            if let Some(v) = patch.get("boot_anim").and_then(|v| v.as_bool()) {
+                st.cfg.settings.boot_anim = v;
+            }
+            if let Some(v) = patch.get("bookmarks_bar").and_then(|v| v.as_bool()) {
+                st.cfg.settings.bookmarks_bar = v;
             }
             save_settings(st);
             if theme_changed {
@@ -696,11 +867,86 @@ fn save_settings(st: &State) {
         "tab_stack": st.cfg.settings.tab_stack,
         "tab_w_act": st.cfg.settings.tab_w_act,
         "tab_w_inact": st.cfg.settings.tab_w_inact,
+        "boot_anim": st.cfg.settings.boot_anim,
+        "bookmarks_bar": st.cfg.settings.bookmarks_bar,
     });
     let path = st.cfg.data_dir.join("settings.json");
     if let Ok(s) = serde_json::to_string_pretty(&v) {
         let _ = std::fs::write(path, s);
     }
+}
+
+/// 履歴表示用の簡易タイトル（ホスト名）。
+fn hist_title(url: &str) -> String {
+    if tabs::is_start(url) {
+        "スタートページ".to_string()
+    } else {
+        tabs::host_of(url)
+    }
+}
+
+/// アクティブタブのズーム / ミュートを子 Webview へ適用。
+/// ズームは documentElement.style.zoom（Chromium 準拠・ページ全体が拡大縮小）。
+/// ミュートは全メディア要素の muted / pause を切り替える。
+pub fn apply_view_settings(st: &State) {
+    let Some(t) = st.browser.active_tab() else { return };
+    let zoom_lit = format!("{}", t.zoom);
+    let mute = t.muted;
+    if let Some(c) = st.content.as_ref() {
+        let js = format!(
+            "(function(){{try{{var d=document.documentElement;if(d){{if(window.__fafarinZoomCur===undefined)window.__fafarinZoomCur=1;d.style.zoom={z};window.__fafarinZoomCur={z};}};var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){{ms[i].muted={m};if({m}){{try{{ms[i].pause()}}catch(e){{}}}}}}}}catch(e){{}}}})()",
+            z = zoom_lit,
+            m = if mute { "true" } else { "false" }
+        );
+        let _ = c.evaluate_script(js.as_str());
+    }
+    // HUD はズームの影響を受けないよう逆ズームで相殺するため値を通知
+    let ev = json!({"type": "viewzoom", "zoom": t.zoom});
+    emit_event(st, &ev);
+}
+
+/// ウィンドウフォーカス状態を UI へ通知（Safari 互換: 非アクティブ時に
+/// トラフィックライトをグレー化するために使う）。
+pub fn emit_winfocus(st: &State, focused: bool) {
+    let ev = json!({"type": "winfocus", "focused": focused});
+    emit_event(st, &ev);
+}
+
+/// ブックマーク / 読書リスト / ズーム等の状態を UI へ通知。
+fn emit_bookmarks(st: &State) {
+    let ev = json!({
+        "type": "bmlist",
+        "bookmarks": st.bookmarks.clone(),
+        "reading": st.reading.clone(),
+    });
+    emit_event(st, &ev);
+}
+
+/// JSON ファイルを data_dir へ保存（失敗は無視・ログに出す）。
+fn save_json<T: serde::Serialize>(st: &State, name: &str, v: &T) {
+    let path = st.cfg.data_dir.join(name);
+    match serde_json::to_string_pretty(v) {
+        Ok(s) => {
+            if let Err(e) = std::fs::write(&path, s) {
+                tracing::warn!(file = name, err = %e, "保存失敗");
+            }
+        }
+        Err(e) => tracing::warn!(file = name, err = %e, "JSON 生成失敗"),
+    }
+}
+
+/// ブックマーク / 読書リスト項目の ID 採番（St の next_item_id を使用）。
+fn next_item_id(st: &mut State) -> u64 {
+    st.next_item_id += 1;
+    st.next_item_id
+}
+
+/// data_dir の JSON 配列ファイルを読み込む（無ければ空配列）。
+pub fn load_json_array(data_dir: &std::path::Path, name: &str) -> Vec<Value> {
+    std::fs::read_to_string(data_dir.join(name))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Vec<Value>>(&raw).ok())
+        .unwrap_or_default()
 }
 
 /// セッション（タブ / グループ）を session.json へ保存。
