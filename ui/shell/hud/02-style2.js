@@ -46,6 +46,10 @@
     ".t-fav.t-star { color: inherit; } .t-fav.t-star svg { width: 12px; height: 12px; stroke-width: 1.4; }" +
     ".t-fav-letter { width: 13px; height: 13px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 8px; font-weight: 700; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }" +
     ".t-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
+    /* ミュート表示（Safari 互換: タブにスピーカー字形・クリックで解除） */
+    ".t-audio { flex: none; width: 14px; height: 14px; display: none; align-items: center; justify-content: center; color: #0a84ff; }" +
+    ".t-audio svg { width: 11px; height: 11px; stroke-width: 1.5; }" +
+    ".tab.muted .t-audio { display: inline-flex; }" +
     /* 閉じるボタンはフロー外（絶対配置）→ ホバーでタイトルが動かない */
     ".t-close { position: absolute; right: 4px; top: 50%; transform: translateY(-50%);" +
     "  width: 15px; height: 15px; border-radius: 5px; display: none; align-items: center; justify-content: center;" +

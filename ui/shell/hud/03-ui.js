@@ -1,3 +1,4 @@
+
   /* ---------- DOM 構築（macOS 27 Safari 準拠レイアウト） ----------
      1 行目: トラフィックライト / サイド / 戻る進む / ホーム（カプセル） /
              中央アドレスピル（拡張アイコン=広告ブロッカー・再読込・翻訳）/
@@ -11,9 +12,12 @@
     '<div class="hud-tb" id="h-tb">' +
       '<div class="tb-row main">' +
         '<div class="tl">' +
-          '<button class="tl-dot tl-close" id="h-close" tabindex="-1" aria-label="閉じる"></button>' +
-          '<button class="tl-dot tl-min" id="h-min" tabindex="-1" aria-label="最小化"></button>' +
-          '<button class="tl-dot tl-zoom" id="h-zoom" tabindex="-1" aria-label="拡大/縮小"></button>' +
+          '<button class="tl-dot tl-close" id="h-close" tabindex="-1" aria-label="閉じる">' +
+            '<svg viewBox="0 0 10 10"><path d="M2.6 2.6l4.8 4.8M7.4 2.6L2.6 7.4"/></svg></button>' +
+          '<button class="tl-dot tl-min" id="h-min" tabindex="-1" aria-label="最小化">' +
+            '<svg viewBox="0 0 10 10"><path d="M2.2 5h5.6"/></svg></button>' +
+          '<button class="tl-dot tl-zoom" id="h-zoom" tabindex="-1" aria-label="拡大/縮小">' +
+            '<svg viewBox="0 0 10 10"><path d="M6.6 1.6h1.8v1.8M3.4 8.4H1.6V6.6M8.3 1.7 5.9 4.1M1.7 8.3l2.4-2.4"/></svg></button>' +
         '</div>' +
         '<button class="g" id="h-side" title="サイドバーの表示/非表示">' + GLYPHS.side + GLYPHS.chev + '</button>' +
         '<div class="g seg">' +
@@ -39,8 +43,18 @@
         '</div>' +
       '</div>' +
       '<div class="tb-row tabbar"><div class="tabs" id="h-tabs1" data-layout="big"></div></div>' +
+      '<div class="bbar" id="h-bbar"></div>' +
     '</div>' +
     '<div class="rbar" id="h-rbar" hidden></div>' +
+    '<div class="fbar" id="h-fbar" hidden>' +
+      '<span class="f-ic">' + GLYPHS.find + '</span>' +
+      '<input id="h-find" placeholder="ページ内を検索" spellcheck="false" aria-label="ページ内を検索">' +
+      '<span class="f-count" id="h-fcount"></span>' +
+      '<button type="button" id="h-fprev" title="前へ（Shift+Enter）">' + GLYPHS.fwd.replace('viewBox="0 0 20 20"', 'viewBox="0 0 20 20" style="transform:rotate(180deg)"') + '</button>' +
+      '<button type="button" id="h-fnext" title="次へ（Enter）">' + GLYPHS.fwd + '</button>' +
+      '<button type="button" id="h-fclose" title="閉じる（Esc）">' + GLYPHS.stop + '</button>' +
+    '</div>' +
+    '<div class="lstat" id="h-lstat"></div>' +
     '<div class="scrim" id="h-scrim" hidden></div>' +
     '<nav class="menu" id="h-menu" hidden></nav>' +
     '<div class="pop" id="h-pop" hidden></div>' +
@@ -127,7 +141,7 @@
   function tabRow(t, small) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "tab" + (t.active ? " active" : "") + (t.pinned ? " pinned" : "");
+    b.className = "tab" + (t.active ? " active" : "") + (t.pinned ? " pinned" : "") + (t.muted ? " muted" : "");
     b.title = (t.pinned ? "[ピン留め] " : "") + (t.isStart ? "スタートページ" : (t.title || ""));
     var ti = document.createElement("span");
     ti.className = "t-title";
@@ -138,6 +152,14 @@
     var pin = document.createElement("span");
     pin.className = "t-pin";
     pin.innerHTML = PIN_GLYPH;
+    var aud = document.createElement("span");
+    aud.className = "t-audio";
+    aud.title = t.muted ? "ミュートを解除" : "タブをミュート";
+    aud.innerHTML = GLYPHS.mute;
+    aud.addEventListener("click", function (e) {
+      e.stopPropagation();
+      rpc("tabs.mute", { id: t.id, muted: !t.muted });
+    });
     var gdot = document.createElement("span");
     gdot.className = "t-gdot";
     if (t.group != null) {
@@ -151,6 +173,7 @@
     if (!small) b.appendChild(makeFav(t, !!t.isStart));
     b.appendChild(gdot);
     b.appendChild(ti);
+    b.appendChild(aud);
     b.appendChild(pin);
     b.appendChild(x);
     b.addEventListener("click", function (e) {
