@@ -96,6 +96,22 @@
 
 <div class="toast" id="toast"></div>
 
+<script>
+/* シェル UI が描けたことをエンジンへ報告（スプラッシュを閉じる） */
+(function () {
+  function ready() {
+    try {
+      if (window.ipc && window.ipc.postMessage) {
+        window.ipc.postMessage(JSON.stringify({ t: "shell.ready" }));
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === "complete") ready();
+  else window.addEventListener("load", ready);
+  setTimeout(ready, 350);
+})();
+</script>
+
 <script src="bridge.js"></script>
 <script src="tabs-core.js"></script>
 <script src="vivaldi.js"></script>
