@@ -14,6 +14,22 @@
       renderTabs();
       return;
     }
+    if (ev.type === "winfocus") {
+      /* Safari 互換: 非アクティブウィンドウではトラフィックライトがグレーになる */
+      hudEl.dataset.focused = ev.focused === false ? "0" : "1";
+      return;
+    }
+    if (ev.type === "bmlist") {
+      /* ブックマーク / 読書リスト（エンジン側が管理・bookmarks.json） */
+      S.bookmarks = ev.bookmarks || [];
+      if (S.bbarOn) renderBbar();
+      return;
+    }
+    if (ev.type === "viewzoom") {
+      /* ページズームは HUD を含めずページだけに効かせる（逆ズームで相殺） */
+      applyZoomLocal(typeof ev.zoom === "number" ? ev.zoom : 1);
+      return;
+    }
     if (ev.type === "settings") {
       if (ev.settings) {
         if (ev.settings.toolbar) S.mode = ev.settings.toolbar;
@@ -22,6 +38,11 @@
         if (ev.settings.tab_stack) S.stack = Math.max(1, Math.min(3, ev.settings.tab_stack | 0));
         if (typeof ev.settings.tab_w_act === "number") S.twAct = ev.settings.tab_w_act;
         if (typeof ev.settings.tab_w_inact === "number") S.twInact = ev.settings.tab_w_inact;
+        if (typeof ev.settings.bookmarks_bar === "boolean") {
+          var bbarChanged = S.bbarOn !== ev.settings.bookmarks_bar;
+          S.bbarOn = ev.settings.bookmarks_bar;
+          if (bbarChanged) applyBbar();
+        }
         applyMode(); applyScheme(); applyLayout();
       }
       return;
@@ -83,7 +104,7 @@
           { sep: true },
           { label: "ページを翻訳…", icon: GLYPHS.tr, action: function () { translatePage(currentLang()); } },
           { sep: true },
-          { label: "プリント…", key: "⌘P", action: function () { toast("プリントは準備中です"); } },
+          { label: "プリント…", key: "Ctrl+P", action: function () { try { window.print(); } catch (e) {} } },
           { label: "プライバシー", action: function () { toast("過去 30 日間で 84 個のトラッカーを防ぎました"); } }
         ];
         if (ev.text) {
@@ -127,8 +148,9 @@
     if (st.tabStack) S.stack = Math.max(1, Math.min(3, st.tabStack | 0));
     if (typeof st.tabWAct === "number") S.twAct = st.tabWAct;
     if (typeof st.tabWInact === "number") S.twInact = st.tabWInact;
+    S.bbarOn = st.bookmarksBar === true;
     applyMode(); applyScheme();
-    applyLayout();
+    applyBbar();
     document.documentElement.dataset.fafarinHud = "1";
     renderTabs();
     invoke("tabs.list").then(function (v) {
@@ -138,11 +160,19 @@
         renderTabs();
       }
     });
+    invoke("bookmarks.list").then(function (v) {
+      if (v && v.items) {
+        S.bookmarks = v.items;
+        renderBbar();
+      }
+    }).catch(function () {});
     refreshAdb();
     /* セッション復元の確認ポップアップ（"ask" モード） */
     if (st.restorePrompt && st.restoreCount > 0) showRestoreBar(st.restoreCount);
     else if (S.restoreBarShown) hideRestoreBar();
-    if (st.boot && tb.animate) {
+    /* 起動アニメ: ツールバーが上から降りて + 各 UI がフローして配置へ。
+       設定「起動アニメーション」(bootAnim) がオフなら即座に表示。 */
+    if (st.boot && st.bootAnim !== false && tb.animate) {
       tb.classList.add("boot");
       var anim = tb.animate([
         { transform: "translateY(-110%)", opacity: "0" },
@@ -151,6 +181,27 @@
         { transform: "translateY(0)", opacity: "1" }
       ], { duration: 950, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" });
       anim.finished.then(function () { tb.classList.remove("boot"); }).catch(function () {});
+      /* 各要素がフローしながら配置へ（左 → 右へ時間差） */
+      hudEl.dataset.boot = "1";
+      var seq = [
+        [".tb-row.main > .tl", "-30px", "0px"],
+        [".tb-row.main > #h-side", "-26px", "0px"],
+        [".tb-row.main > .seg", "-22px", "0px"],
+        [".tb-row.main > .g:not(.seg):not(.pill)", "-18px", "0px"],
+        [".tb-row.main > .pill", "0px", "-20px"],
+        [".tb-row.main > .grp", "26px", "0px"],
+        [".tb-row.tabbar", "0px", "14px"]
+      ];
+      seq.forEach(function (s, si) {
+        try {
+          var node = el.querySelector(s[0]);
+          if (!node) return;
+          node.style.setProperty("--flow-x", s[1]);
+          node.style.setProperty("--flow-y", s[2]);
+          node.style.setProperty("--flow-d", (240 + si * 70) + "ms");
+        } catch (e) {}
+      });
+      setTimeout(function () { delete hudEl.dataset.boot; }, 1400);
     }
     S.booted = true;
     hudEl.dataset.side = S.side ? "1" : "0";
@@ -159,7 +210,14 @@
     if (st) boot(st);
     else {
       /* ネイティブ未接続（単体プレビュー）でも HUD を表示 */
-      boot({ enabled: true, toolbar: "safari2", scheme: "system", boot: false });
+      boot({ enabled: true, toolbar: "safari2", scheme: "system", boot: false, bootAnim: true, bookmarksBar: false });
+      /* 単体プレビュー用の既定ブックマーク */
+      S.bookmarks = [
+        { title: "Apple (日本)", url: "https://www.apple.com/jp/" },
+        { title: "GitHub", url: "https://github.com" },
+        { title: "Qiita", url: "https://qiita.com/" }
+      ];
+      renderBbar();
     }
   });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyScheme);

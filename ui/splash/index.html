@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fafarin</title>
+<style>
+  /* splash/index.html — 起動スプラッシュ（真っ白な起動直後に中央下へ描く）
+     「Fafarin browser vr.X by MaruRiln」+「Made in Japan」（日の丸風マーカー） */
+  html, body {
+    margin: 0; height: 100%;
+    background: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+      "Segoe UI Variable", "Segoe UI", "Helvetica Neue", "Noto Sans CJK JP", Meiryo, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    overflow: hidden;
+  }
+  body { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+  .wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding-bottom: 10px;
+    animation: rise .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .title {
+    font-size: 15.5px; font-weight: 590; letter-spacing: .1px;
+    color: #3c3c43; white-space: nowrap;
+  }
+  .title .ver { color: #8e8e93; font-weight: 500; }
+  .flag {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 3px 13px;
+    background: #ffffff;
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.13), 0 1px 2px rgba(0,0,0,.06);
+    overflow: hidden;
+  }
+  /* 日の丸: 白地の中央に赤丸（マーカーで引いたような帯の上に載せる） */
+  .flag::before {
+    content: "";
+    position: absolute; left: 50%; top: 50%;
+    width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px;
+    border-radius: 50%;
+    background: #d3002d;
+    opacity: .92;
+  }
+  .flag span {
+    position: relative;
+    font-size: 11px; font-weight: 560; letter-spacing: .4px;
+    color: rgba(28, 28, 32, .82);
+    text-shadow: 0 0 3px rgba(255,255,255,.9), 0 0 6px rgba(255,255,255,.7);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">Fafarin browser <span class="ver">vr.0.2.0</span> by MaruRiln</div>
+    <div class="flag"><span>Made in Japan</span></div>
+  </div>
+</body>
+</html>
