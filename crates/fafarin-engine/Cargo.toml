@@ -22,6 +22,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 # スタート背景なし時の Windows Acrylic（背面デスクトップのぼかし）
 window-vibrancy = "0.5"
 
-# ビルド時: base64 アイコンのデコード + Windows 実行ファイルへのリソース埋め込み
+# ビルド時: SVG アイコンのラスタライズ + Windows 実行ファイルへのリソース埋め込み
 [build-dependencies]
 winresource = "0.1"
+resvg = "0.44"

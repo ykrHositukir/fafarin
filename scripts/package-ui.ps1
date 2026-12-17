@@ -5,7 +5,7 @@
 # CI（windows-installer.yml）では後続ステップの前提条件として次も行う:
 #   1. NSIS 出力先 installer/output を確保（makensis は親ディレクトリを自動作成しないため）
 #   2. install-nsis.ps1 で makensis を導入し installer/fafarin.nsi を先行コンパイル
-#   3. EXE 完成後 publish-release.ps1 で Release v0.1.0 へ公開
+#   3. EXE 完成後 publish-release.ps1 で Release v0.2.0 へ公開
 #
 param(
     [string]$SourceDir = "ui",
@@ -26,7 +26,7 @@ Write-Host "== Fafarin: UI パッケージ $Src -> $Dst =="
 if (Test-Path $Dst) { Remove-Item -Recurse -Force $Dst }
 New-Item -ItemType Directory -Force -Path $Dst | Out-Null
 
-foreach ($sub in @("shell", "start", "extensions", "themes", "settings")) {
+foreach ($sub in @("shell", "start", "extensions", "themes", "settings", "splash", "assets")) {
     $from = Join-Path $Src $sub
     if (Test-Path $from) {
         Copy-Item -Recurse -Force $from (Join-Path $Dst $sub)
@@ -39,8 +39,22 @@ $InstallerOut = Join-Path $Root "installer\output"
 New-Item -ItemType Directory -Force -Path $InstallerOut | Out-Null
 Write-Host "  ensured: installer/output"
 
+# アイコン: リポジトリには SVG のみを保存しており、fafarin-engine の build.rs が
+# cargo build 時に target/**/out/fafarin-icon.ico を生成する。それを NSIS 用に使う。
+$IcoOut = Join-Path $Root "installer\fafarin.ico"
+if (-not (Test-Path $IcoOut)) {
+    $gen = Get-ChildItem -Path (Join-Path $Root "target") -Recurse -Filter "fafarin-icon.ico" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($gen) {
+        Copy-Item $gen.FullName $IcoOut
+        Write-Host "  restored: installer/fafarin.ico (from build.rs output)"
+    } else {
+        Write-Host "::warning::fafarin-icon.ico が見つかりません（cargo build 先行が必要）"
+    }
+}
+
 $NsiFile = Join-Path $Root "installer\fafarin.nsi"
-$ExePath = Join-Path $InstallerOut "Fafarin-Setup-0.1.0.exe"
+$ExePath = Join-Path $InstallerOut "Fafarin-Setup-0.2.0.exe"
 
 if ($env:GITHUB_ACTIONS -eq "true" -and (Test-Path $NsiFile)) {
     # install-nsis.ps1 の戻り値から makensis.exe のパスだけを取り出す
