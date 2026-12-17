@@ -14,7 +14,7 @@ use std::collections::HashSet;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
-use tao::window::{Window, WindowBuilder};
+use tao::window::{Window, WindowBuilder, Icon};
 use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebView, WebViewBuilder};
 
 /// イベントループへのユーザーイベント（Webview コールバックから投入）
@@ -25,6 +25,8 @@ pub enum AppEvent {
     PageLoad { finished: bool, url: String },
     Title(String),
     NewWindow(String),
+    /// スプラッシュを閉じる（シェル描画完了 / タイムアウト）
+    CloseSplash,
 }
 
 pub struct State {
@@ -39,6 +41,16 @@ pub struct State {
     pub ctx: Option<WebContext>,
     /// 起動後最初の HUD 表示でのみドロップアニメを再生するフラグ
     pub boot_anim_done: bool,
+    /// スプラッシュ（メイン UI が描けるまでの「白い画面」に表示する小窓）
+    pub splash: Option<(Window, WebView)>,
+    /// スプラッシュ用 WebContext（Linux では Webview と同じ期間生存させる）
+    pub splash_ctx: Option<WebContext>,
+    /// ブックマーク（bookmarks.json・Safari 互換でエンジン側が管理）
+    pub bookmarks: Vec<Value>,
+    /// 読書リスト（readinglist.json）
+    pub reading: Vec<Value>,
+    /// ブックマーク / 読書リスト項目の ID 採番
+    pub next_item_id: u64,
     /// 広告ブロッカー: 全体スイッチ（既定 ON）
     pub adblock_on: bool,
     /// 広告ブロッカー恒久除外サイト（ホスト）。全体スイッチを ON にすると解消
@@ -66,6 +78,16 @@ pub fn native_url(url: &str) -> String {
     url.to_string()
 }
 
+/// ウィンドウアイコン（RGBA 128×128 をビルド時に埋め込み）。
+/// build.rs が assets/*.b64 から生成する。
+fn load_window_icon() -> Option<Icon> {
+    // build.rs が assets/*.b64 から書き出した RGBA（128×128）
+    const ICON_RGBA: &[u8] = include_bytes!(env!("FAFARIN_ICON_RGBA"));
+    const W: u32 = 128;
+    const H: u32 = 128;
+    Icon::from_rgba(ICON_RGBA.to_vec(), W, H).ok()
+}
+
 pub fn launch(cfg: EngineConfig) -> Result<()> {
     let theme = cfg.settings.theme.clone();
     let engine = cfg.settings.search_engine.clone();
@@ -82,6 +104,11 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
         exts: Vec::new(),
         ctx: None,
         boot_anim_done: false,
+        splash: None,
+        splash_ctx: None,
+        bookmarks: Vec::new(),
+        reading: Vec::new(),
+        next_item_id: 1,
         adblock_on: true,
         adblock_excl: HashSet::new(),
         adblock_taboff: HashSet::new(),
@@ -92,6 +119,28 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
     };
     state.load_adstats();
     state.saved_session = load_session(&state.cfg.data_dir);
+    state.bookmarks = rpc::load_json_array(&state.cfg.data_dir, "bookmarks.json");
+    state.reading = rpc::load_json_array(&state.cfg.data_dir, "readinglist.json");
+    let max_id = state
+        .bookmarks
+        .iter()
+        .chain(state.reading.iter())
+        .filter_map(|v| v.get("id").and_then(|i| i.as_u64()))
+        .max()
+        .unwrap_or(0);
+    state.next_item_id = max_id + 1;
+    // 初回起動時は既定のブックマーク（Safari のお気に入り相当）をシード
+    if state.bookmarks.is_empty() && !state.cfg.data_dir.join("bookmarks.json").exists() {
+        state.bookmarks = serde_json::from_str::<Vec<Value>>(r#"[
+            {"id": 1, "title": "Apple (日本)", "url": "https://www.apple.com/jp/"},
+            {"id": 2, "title": "GitHub", "url": "https://github.com"},
+            {"id": 3, "title": "Human Interface Guidelines", "url": "https://developer.apple.com/design/"},
+            {"id": 4, "title": "Qiita", "url": "https://qiita.com/"}
+        ]"#).unwrap_or_default();
+        state.next_item_id = 5;
+        let seed = serde_json::to_string_pretty(&state.bookmarks).unwrap_or_default();
+        let _ = std::fs::write(state.cfg.data_dir.join("bookmarks.json"), seed);
+    }
     state
         .build(&event_loop, &proxy)
         .map_err(|e| {
@@ -112,8 +161,13 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
             }
             Event::UserEvent(AppEvent::Title(t)) => state.on_title(&t),
             Event::UserEvent(AppEvent::NewWindow(url)) => state.on_new_window(&url),
+            Event::UserEvent(AppEvent::CloseSplash) => state.close_splash(),
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 *control_flow = ControlFlow::Exit;
+            }
+            Event::WindowEvent { event: WindowEvent::Focused(focused), .. } => {
+                // Safari 互換: ウィンドウ非アクティブ時はトラフィックライトをグレー化
+                rpc::emit_winfocus(&state, focused);
             }
             Event::WindowEvent { event: WindowEvent::Resized(size), .. } => {
                 // シェル（メイン Webview）は常にクライアント領域いっばいに保つ。
@@ -144,7 +198,15 @@ pub fn launch(cfg: EngineConfig) -> Result<()> {
 
 impl State {
     fn build(&mut self, el: &EventLoop<AppEvent>, proxy: &EventLoopProxy<AppEvent>) -> Result<()> {
-        let win = WindowBuilder::new()
+        // ---- スプラッシュ（真っ白な起動画面に「Fafarin browser vr.X by MaruRiln / Made in Japan」を描く） ----
+        // メインウィンドウの WebView2 が初描画するまでの間、デスクトップ中央下に小窓を出す。
+        let splash = self.build_splash(el);
+        if let Some((sw, sv)) = splash {
+            self.splash = Some((sw, sv));
+        }
+
+        let icon = load_window_icon();
+        let mut wb = WindowBuilder::new()
             .with_title("Fafarin")
             .with_inner_size(LogicalSize::new(1280.0f64, 832.0f64))
             .with_min_inner_size(LogicalSize::new(640.0f64, 420.0f64))
@@ -153,7 +215,11 @@ impl State {
             // デスクトップが透ける半透明 UI（Liquid Glass）。両 Webview も透過し、
             // スタートページは rgba 背景で下のデスクトップが見える。
             .with_transparent(true)
-            .with_maximized(true)
+            .with_maximized(true);
+        if let Some(ic) = icon {
+            wb = wb.with_window_icon(Some(ic));
+        }
+        let win = wb
             .build(el)
             .context("ウィンドウ生成に失敗")?;
 
@@ -237,6 +303,15 @@ impl State {
         self.shell = Some(shell);
         self.content = Some(content);
         self.ctx = Some(ctx);
+        // スプラッシュはシェルが「描けた」ことを報告してきたら閉じる（shell.ready IPC）。
+        // 報告がなくてもシェル生成から 2.5 秒経ったら自動で閉じる。
+        if self.splash.is_some() {
+            let proxy_sp = proxy.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(2500));
+                let _ = proxy_sp.send_event(AppEvent::CloseSplash);
+            });
+        }
         // スタート背景が未設定のときは Windows Acrylic（背面ぼかし）を有効化。
         // 非対応環境では Err を無視して従来どおり透過で動く。
         #[cfg(windows)]
@@ -250,6 +325,52 @@ impl State {
             }
         }
         Ok(())
+    }
+
+    /// スプラッシュウィンドウ（中央下・小窓・白背景）を生成する。
+    /// 失敗時は None（スプラッシュなしで通常起動・致命的ではない）。
+    fn build_splash(&mut self, el: &EventLoop<AppEvent>) -> Option<(Window, WebView)> {
+        let bundle = self.cfg.ui_bundle_dir.clone();
+        if !bundle.join("splash").join("index.html").exists() {
+            return None;
+        }
+        let win = WindowBuilder::new()
+            .with_title("Fafarin")
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_always_on_top(true)
+            .with_inner_size(LogicalSize::new(460.0f64, 132.0f64))
+            .build(el)
+            .ok()?;
+        // 画面の中央・やや下（真ん中の下くらい）に配置
+        if let Some(m) = win.current_monitor() {
+            let size = m.size();
+            let (ww, wh) = (460i32, 132i32);
+            let x = (size.width as i32 - ww) / 2;
+            let y = (size.height as i32) * 3 / 5 - wh / 2;
+            win.set_outer_position(tao::dpi::PhysicalPosition::new(x.max(0), y.max(0)));
+        }
+        let mut sp_ctx = WebContext::new(Some(self.cfg.data_dir.join("webview")));
+        let url = native_url("fafarin://localhost/splash/index.html");
+        let wv = WebViewBuilder::new_with_web_context(&mut sp_ctx)
+            .with_custom_protocol("fafarin".into(), move |_, req| {
+                files::serve(&bundle, req)
+            })
+            .with_url(url.as_str())
+            .build(&win)
+            .ok()?;
+        self.splash_ctx = Some(sp_ctx);
+        Some((win, wv))
+    }
+
+    /// スプラッシュを閉じる（シェル描画後 / タイムアウト後）。
+    /// tao に Window::close はないため、非表示化してから drop する。
+    pub fn close_splash(&mut self) {
+        if let Some((w, _)) = self.splash.take() {
+            tracing::info!("スプラッシュを閉じます");
+            w.set_visible(false);
+            // drop で閉じる（イベントループが Window drop を処理する）
+        }
     }
 
     /// スタート背景設定に応じて Windows Acrylic（背面ぼかし）を付け替える。
@@ -304,6 +425,10 @@ impl State {
                     let _ = w.drag_window();
                 }
             }
+            Some("shell.ready") => {
+                // シェル UI が描けた → スプラッシュを閉じる
+                self.close_splash();
+            }
             Some("ctx") => {
                 // コンテンツ側の右クリック → ページ内 HUD の Mac 風メニューへ。
                 // HUD は子 Webview 内に存在するため座標はそのまま使える。
@@ -356,6 +481,8 @@ impl State {
                 let js = "window.__fafarinGrab && window.__fafarinGrab()";
                 let _ = c.evaluate_script(js);
             }
+            // ズーム / ミュートを再適用（タブ単位で永続化・Safari 互換）
+            rpc::apply_view_settings(self);
             // 広告ブロック（全体 ON / 恒久除外 / タブ一時オフをここで判定）
             self.inject_adblock(url);
             // インストール済み拡張機能のコンテンツスクリプトを注入

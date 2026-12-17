@@ -48,6 +48,12 @@ pub struct Settings {
     /// 非選択タブ幅 px（0 = 自動）
     #[serde(default)]
     pub tab_w_inact: f64,
+    /// 起動アニメーション（UI がフローしながら配置に移動する・既定 ON）
+    #[serde(default = "default_true")]
+    pub boot_anim: bool,
+    /// ブックマークバー（既定 OFF）
+    #[serde(default)]
+    pub bookmarks_bar: bool,
 }
 
 impl Default for Settings {
@@ -64,8 +70,14 @@ impl Default for Settings {
             tab_stack: 1,
             tab_w_act: 0.0,
             tab_w_inact: 0.0,
+            boot_anim: true,
+            bookmarks_bar: false,
         }
     }
+}
+
+fn default_true() -> bool {
+    true
 }
 
 pub fn load_settings(data_dir: &std::path::Path) -> Result<Settings> {
@@ -132,6 +144,8 @@ fn main() -> Result<()> {
             tab_stack: settings.tab_stack.clamp(1, 3),
             tab_w_act: settings.tab_w_act,
             tab_w_inact: settings.tab_w_inact,
+            boot_anim: settings.boot_anim,
+            bookmarks_bar: settings.bookmarks_bar,
         },
         start_url: format!("fafarin://localhost/start/index.html?ui={}", start_ui),
         shell_url: format!("fafarin://localhost/shell/index.html?ui={}", theme),
