@@ -49,7 +49,16 @@
       rpc("window.drag");
     }
   });
-  el.addEventListener("contextmenu", function (e) { e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener("contextmenu", function (e) {
+    /* ツールバー / ページ内の右クリック: 既定メニューを抑止し、
+       空き領域では Safari 風のアプリメニューを出す */
+    e.preventDefault();
+    e.stopPropagation();
+    var t = e.target;
+    if (t === tb || (t.closest && (t.closest(".tb-row") || t.closest(".bbar")) && !t.closest("input, .tab, button, form"))) {
+      showAppMenu(e.clientX, e.clientY);
+    }
+  });
 
   /* ---------- タブ概要（シェル側へ要求） ---------- */
   $("h-overview").addEventListener("click", function () { rpc("ui.overview", { show: true }); });
@@ -78,8 +87,16 @@
         } });
     });
     showMenu(r.right - 230, r.bottom + 6, [
-      { label: "読書リストに追加", action: function () { toast("読書リストに追加しました"); } },
-      { label: "ブックマークに追加…", key: "⌘D", action: function () { toast("ブックマークに追加しました"); } },
+      { label: "読書リストに追加", action: function () {
+          var a = null;
+          for (var i4 = 0; i4 < S.tabs.length; i4++) if (S.tabs[i4].active) a = S.tabs[i4];
+          if (a && !a.isStart && a.url) {
+            invoke("reading.add", { title: a.title || "", url: a.url })
+              .then(function () { toast("読書リストに追加しました"); })
+              .catch(function (err) { toast((err && err.message) || "追加できませんでした"); });
+          } else toast(MAC_ONLY);
+        } },
+      { label: "ブックマークに追加…", key: "Ctrl+D", action: function () { addBookmarkForActive(); } },
       { label: "タブグループの追加先…", action: function () {
           var r2 = $("h-share").getBoundingClientRect();
           showMenu(r2.right - 230, r2.bottom + 6, groupItems);
@@ -191,13 +208,18 @@
     if (bar) bar.hidden = true;
   }
 
-  /* ---------- タブ右クリックメニュー（ピン留め / グループ / 閉じる） ---------- */
+  /* ---------- タブ右クリックメニュー（ピン留め / 複製 / ミュート / グループ / 閉じる） ---------- */
   function showTabMenu(x, y, t) {
     var items = [];
     items.push({
       label: t.pinned ? "ピン留めを解除" : "タブをピン留め",
       action: function () { rpc("tabs.pin", { id: t.id, pinned: !t.pinned }); }
     });
+    if (!t.isStart) {
+      items.push({ label: "タブを複製", action: function () { rpc("tabs.duplicate", { id: t.id }); } });
+      items.push({ label: t.muted ? "タブのミュートを解除" : "タブをミュート",
+        action: function () { rpc("tabs.mute", { id: t.id, muted: !t.muted }); } });
+    }
     var groups = S.groups || [];
     var sub = [];
     sub.push({
@@ -467,18 +489,18 @@
     t.append(tl, sw);
     pop.appendChild(t);
 
-    var host = S.ab.host || activeHost();
-    if (host) {
+    var host2 = S.ab.host || activeHost();
+    if (host2) {
       var site = document.createElement("div");
       site.className = "pop-row";
       var ic = document.createElement("span");
       ic.className = "ext-ic";
-      ic.style.background = favColor(host);
-      ic.textContent = host.charAt(0).toUpperCase();
+      ic.style.background = favColor(host2);
+      ic.textContent = host2.charAt(0).toUpperCase();
       var nm = document.createElement("span");
       nm.className = "ext-name";
-      nm.textContent = host;
-      var excluded = (S.ab.exclusions || []).indexOf(host) >= 0;
+      nm.textContent = host2;
+      var excluded = (S.ab.exclusions || []).indexOf(host2) >= 0;
       var st2 = document.createElement("span");
       st2.style.cssText = "font-size:11px;color:#86868b;flex:none";
       st2.textContent = excluded ? "常にオフ" : (S.ab.tabOff ? "このタブのみオフ" : "ブロック中");
@@ -539,10 +561,10 @@
         if (p >= 100) {
           stop(true);
           lpDoneAt = Date.now();
-          var host = activeHost();
-          if (!host) { toast("除外できるサイトがありません"); return; }
-          invoke("blocker.excludeSite", { host: host }).then(function () {
-            toast(host + " の広告ブロックを常にオフにしました（オンに切り替えるまで有効）");
+          var host2 = activeHost();
+          if (!host2) { toast("除外できるサイトがありません"); return; }
+          invoke("blocker.excludeSite", { host: host2 }).then(function () {
+            toast(host2 + " の広告ブロックを常にオフにしました（オンに切り替えるまで有効）");
             refreshAdb();
           });
           return;
@@ -574,5 +596,326 @@
   });
   $("h-scrim").addEventListener("pointerdown", closeMenus);
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("h-fbar").hidden) { closeFind(); return; }
     if (e.key === "Escape") closeMenus();
   });
+
+  /* ================================================================
+     Safari 互換機能（本家 Mac 版 Safari にある機能の追加）
+     ================================================================ */
+
+  /* ---------- ブックマーク / 読書リスト（エンジン側と共有） ---------- */
+  S.bookmarks = [];
+  function addBookmarkForActive() {
+    var a = null;
+    for (var i = 0; i < S.tabs.length; i++) if (S.tabs[i].active) a = S.tabs[i];
+    if (!a || a.isStart || !a.url) { toast("このページはブックマークできません"); return; }
+    invoke("bookmarks.add", { title: a.title || "", url: a.url })
+      .then(function () { toast("「" + (a.title || hostOf(a.url)) + "」をブックマークに追加しました"); })
+      .catch(function (err) { toast((err && err.message) || "追加できませんでした"); });
+  }
+  function renderBbar() {
+    var bar = $("h-bbar");
+    if (!bar) return;
+    bar.innerHTML = "";
+    var list = S.bookmarks || [];
+    if (!list.length) {
+      var e = document.createElement("span");
+      e.className = "bb-empty";
+      e.textContent = "ブックマークはまだありません（Ctrl+D で追加）";
+      bar.appendChild(e);
+      return;
+    }
+    list.forEach(function (bm) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "bb-item";
+      b.title = bm.title + (bm.url ? "\n" + bm.url : "");
+      var img = document.createElement("img");
+      img.onerror = function () {
+        var f = document.createElement("span");
+        f.className = "bb-letter";
+        f.textContent = (bm.title || "•").charAt(0).toUpperCase();
+        f.style.background = favColor(hostOf(bm.url) || bm.title);
+        img.replaceWith(f);
+      };
+      img.src = faviconOf(bm.url);
+      var nm = document.createElement("span");
+      nm.className = "bb-name";
+      nm.textContent = bm.title || hostOf(bm.url);
+      b.append(img, nm);
+      b.addEventListener("click", function () { rpc("nav.url", { input: bm.url }); });
+      b.addEventListener("contextmenu", function (ev) {
+        ev.preventDefault();
+        showMenu(ev.clientX, ev.clientY, [
+          { label: "新しいタブで開く", action: function () { rpc("tabs.create", { url: bm.url }); } },
+          { sep: true },
+          { label: "ブックマークから削除", action: function () {
+              invoke("bookmarks.remove", { url: bm.url }).catch(function () {});
+            } }
+        ]);
+      });
+      bar.appendChild(b);
+    });
+  }
+  function applyBbar() {
+    hudEl.dataset.bbar = S.bbarOn ? "1" : "0";
+    renderBbar();
+    applyLayout();
+  }
+
+  /* ---------- アプリメニュー（ツールバー空き領域の右クリック・Safari のメニューバー相当） ---------- */
+  function showAppMenu(x, y) {
+    var a = null;
+    for (var i = 0; i < S.tabs.length; i++) if (S.tabs[i].active) a = S.tabs[i];
+    var zoomPct = Math.round(((a && a.zoom ? a.zoom : 1) * 100));
+    showMenu(x, y, [
+      { label: "新しいタブ", key: "Ctrl+T", action: function () { rpc("tabs.create"); } },
+      { label: "閉じたタブを開く", key: "Ctrl+Shift+T", action: function () { rpc("tabs.reopen"); } },
+      { sep: true },
+      { label: "ページ内を検索…", key: "Ctrl+F", icon: GLYPHS.find, action: function () { openFind(); } },
+      { label: "プリント…", key: "Ctrl+P", icon: GLYPHS.print, action: function () { try { window.print(); } catch (e) {} } },
+      { sep: true },
+      { label: "拡大", key: "Ctrl+ +", icon: GLYPHS.zin, action: function () { zoomBy(0.1); } },
+      { label: "縮小", key: "Ctrl+ −", icon: GLYPHS.zout, action: function () { zoomBy(-0.1); } },
+      { label: "実際のサイズ", key: "Ctrl+0", action: function () { zoomTo(1); } },
+      { sep: true },
+      { label: S.bbarOn ? "ブックマークバーを隠す" : "ブックマークバーを表示", key: "Ctrl+Shift+B",
+        action: function () { toggleBbar(); } },
+      { label: "フルスクリーン", key: "F11", icon: GLYPHS.fs, action: function () { rpc("window.fullscreen"); } },
+      { sep: true },
+      { label: "Web インスペクタを表示", icon: GLYPHS.dev, action: function () { rpc("dev.open"); } },
+      { label: "ページのソースを表示", icon: GLYPHS.src, action: function () { rpc("dev.source"); } },
+      { sep: true },
+      { label: "設定…", icon: GLYPHS.gear, action: function () { rpc("nav.url", { input: "fafarin://localhost/settings/index.html" }); } }
+    ]);
+  }
+
+  /* ---------- 戻る / 進む の長押し・右クリック履歴メニュー ---------- */
+  function showHistoryMenu(btn, dir) {
+    invoke("nav.history", { dir: dir }).then(function (v) {
+      var items = (v && v.items || []).map(function (it) {
+        return { label: it.title || hostOf(it.url), icon: GLYPHS.clock,
+          action: function () { rpc("nav.url", { input: it.url }); } };
+      });
+      if (!items.length) {
+        items = [{ label: dir === "fwd" ? "進む先の履歴はありません" : "戻る履歴はありません", disabled: true }];
+      }
+      var r = btn.getBoundingClientRect();
+      showMenu(r.left, r.bottom + 6, items);
+    }).catch(function () {});
+  }
+  [["h-back", "back"], ["h-fwd", "fwd"]].forEach(function (pair) {
+    var btn = $(pair[0]);
+    if (!btn) return;
+    btn.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      showHistoryMenu(btn, pair[1]);
+    });
+    /* 長押し（420ms）でも履歴メニュー */
+    var lpT = 0;
+    btn.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      lpT = setTimeout(function () { showHistoryMenu(btn, pair[1]); }, 420);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+      btn.addEventListener(ev, function () { clearTimeout(lpT); });
+    });
+  });
+
+  /* ---------- 再読み込みボタン右クリック: 再読み込み / 停止 ---------- */
+  $("h-reload").addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var r = $("h-reload").getBoundingClientRect();
+    showMenu(r.left - 40, r.bottom + 6, [
+      { label: "ページを再読み込み", key: "Ctrl+R", icon: GLYPHS.reload, action: function () { rpc("nav.reload"); } },
+      { label: "読み込みを停止", key: "Esc", icon: GLYPHS.stop, action: function () { rpc("nav.stop"); } }
+    ]);
+  });
+
+  /* ---------- ページズーム（Ctrl + / − / 0・タブ単位で永続化） ---------- */
+  function zoomBy(delta) {
+    var a = null;
+    for (var i = 0; i < S.tabs.length; i++) if (S.tabs[i].active) a = S.tabs[i];
+    var cur = (a && a.zoom) || 1;
+    var next = Math.max(0.25, Math.min(5, Math.round((cur + delta) * 20) / 20));
+    zoomTo(next);
+  }
+  function zoomTo(z) {
+    rpc("page.zoom", { pct: z * 100 });
+    applyZoomLocal(z);
+    toast(Math.round(z * 100) + "%", 900);
+  }
+  function applyZoomLocal(z) {
+    try {
+      document.documentElement.style.zoom = String(z);
+      /* HUD 自体はズームの影響を受けないよう逆ズームで相殺 */
+      host.style.zoom = z > 0 ? String(1 / z) : "";
+    } catch (e) {}
+  }
+
+  /* ---------- ページ内検索（Ctrl+F・CSS Custom Highlight API） ---------- */
+  var findState = { matches: [], idx: 0, ranges: [] };
+  function openFind() {
+    var bar = $("h-fbar");
+    if (!bar) return;
+    bar.hidden = false;
+    var inp = $("h-find");
+    inp.focus();
+    inp.select();
+    if (bar.animate) bar.animate(
+      [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 160, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
+  }
+  function closeFind() {
+    var bar = $("h-fbar");
+    if (bar) bar.hidden = true;
+    clearFindMarks();
+    var inp = $("h-find");
+    if (inp) inp.value = "";
+    $("h-fcount").textContent = "";
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+  }
+  function clearFindMarks() {
+    try {
+      if (window.CSS && CSS.highlights) {
+        CSS.highlights.delete("fafarin-find");
+        CSS.highlights.delete("fafarin-find-cur");
+      }
+    } catch (e) {}
+    findState.matches = []; findState.idx = 0;
+  }
+  function collectTextNodes(rootNode) {
+    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = n.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (p.closest && p.closest("#fafarin-hud-host")) return NodeFilter.FILTER_REJECT;
+        var tag = p.tagName || "";
+        if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var out = [], n;
+    while ((n = walker.nextNode())) out.push(n);
+    return out;
+  }
+  function runFind(q) {
+    clearFindMarks();
+    if (!q || q.length < 1) { $("h-fcount").textContent = ""; return; }
+    var ql = q.toLowerCase();
+    var nodes = collectTextNodes(document.body || document.documentElement);
+    var ranges = [];
+    for (var i = 0; i < nodes.length && ranges.length < 500; i++) {
+      var text = nodes[i].nodeValue;
+      var low = text.toLowerCase();
+      var pos = 0;
+      while (ranges.length < 500) {
+        var at = low.indexOf(ql, pos);
+        if (at < 0) break;
+        var r = document.createRange();
+        r.setStart(nodes[i], at);
+        r.setEnd(nodes[i], at + ql.length);
+        ranges.push(r);
+        pos = at + ql.length;
+      }
+    }
+    findState.matches = ranges;
+    findState.idx = ranges.length ? 0 : -1;
+    updateFindCount();
+    if (ranges.length && window.CSS && CSS.highlights) {
+      try {
+        var hl = new Highlight.apply(null, ranges);
+        CSS.highlights.set("fafarin-find", hl);
+        var cur = new Highlight(ranges[0]);
+        CSS.highlights.set("fafarin-find-cur", cur);
+      } catch (e) {}
+    }
+  }
+  function updateFindCount() {
+    var c = $("h-fcount");
+    var n = findState.matches.length;
+    c.textContent = n ? (findState.idx + 1) + " / " + n : (findState.idx === -1 && n === 0 ? "0 件" : "");
+  }
+  function findNext(back) {
+    var n = findState.matches.length;
+    if (!n) return;
+    findState.idx = (findState.idx + (back ? -1 : 1) + n) % n;
+    updateFindCount();
+    if (window.CSS && CSS.highlights) {
+      try { CSS.highlights.set("fafarin-find-cur", new Highlight(findState.matches[findState.idx])); } catch (e) {}
+    }
+    try {
+      var r = findState.matches[findState.idx].getBoundingClientRect();
+      if (r.top < 90 || r.bottom > window.innerHeight - 40) {
+        window.scrollBy({ top: r.top - window.innerHeight / 2, behavior: "smooth" });
+      }
+    } catch (e) {}
+  }
+  var findT = 0;
+  $("h-find").addEventListener("input", function () {
+    clearTimeout(findT);
+    var v = this.value;
+    findT = setTimeout(function () { runFind(v); }, 180);
+  });
+  $("h-find").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); findNext(e.shiftKey); }
+  });
+  $("h-fnext").addEventListener("click", function () { findNext(false); });
+  $("h-fprev").addEventListener("click", function () { findNext(true); });
+  $("h-fclose").addEventListener("click", closeFind);
+  /* 検索ハイライトのスタイル（::highlight() はドキュメント側に置く必要がある） */
+  var findStyle = document.createElement("style");
+  findStyle.textContent =
+    "::highlight(fafarin-find) { background: rgba(255,214,10,.45); color: inherit; }" +
+    "::highlight(fafarin-find-cur) { background: rgba(255,159,10,.85); color: #fff; }";
+  try { document.head.appendChild(findStyle); } catch (e) { root.appendChild(findStyle); }
+
+  /* ---------- リンクホバー ステータスバー（左下に URL） ---------- */
+  var lstatT = 0;
+  document.addEventListener("mouseover", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    var el2 = $("h-lstat");
+    if (!el2) return;
+    if (a && a.href && !a.href.startsWith("javascript:")) {
+      el2.textContent = a.href;
+      el2.classList.add("show");
+      clearTimeout(lstatT);
+    } else {
+      clearTimeout(lstatT);
+      lstatT = setTimeout(function () { el2.classList.remove("show"); }, 120);
+    }
+  }, true);
+
+  /* ---------- キーボードショートカット（Safari 互換・Windows キー表記） ---------- */
+  document.addEventListener("keydown", function (e) {
+    var mod = e.ctrlKey || e.metaKey;
+    if (!mod) {
+      if (e.key === "F11") { e.preventDefault(); rpc("window.fullscreen"); }
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if (k === "f" && !e.shiftKey) { e.preventDefault(); openFind(); }
+    else if (k === "p" && !e.shiftKey) { e.preventDefault(); try { window.print(); } catch (err) {} }
+    else if (k === "d" && !e.shiftKey) { e.preventDefault(); addBookmarkForActive(); }
+    else if (k === "t" && e.shiftKey) { e.preventDefault(); rpc("tabs.reopen"); }
+    else if (k === "t" && !e.shiftKey) { e.preventDefault(); rpc("tabs.create"); }
+    else if (k === "w" && !e.shiftKey) { e.preventDefault(); rpc("tabs.close"); }
+    else if (k === "r" && !e.shiftKey) { e.preventDefault(); rpc("nav.reload"); }
+    else if (k === "l" && !e.shiftKey) { e.preventDefault(); urlInput.focus(); }
+    else if (k === "b" && e.shiftKey) { e.preventDefault(); toggleBbar(); }
+    else if (k === "+" || k === "=") { e.preventDefault(); zoomBy(0.1); }
+    else if (k === "-" || k === "_") { e.preventDefault(); zoomBy(-0.1); }
+    else if (k === "0") { e.preventDefault(); zoomTo(1); }
+  });
+
+  /* ---------- ブックマークバー表示切替（設定へ永続化） ---------- */
+  function toggleBbar() {
+    S.bbarOn = !S.bbarOn;
+    applyBbar();
+    invoke("settings.set", { patch: { bookmarks_bar: S.bbarOn } }).catch(function () {});
+    toast(S.bbarOn ? "ブックマークバーを表示しました" : "ブックマークバーを隠しました");
+  }
